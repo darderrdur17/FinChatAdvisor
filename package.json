@@ -1,0 +1,24 @@
+{
+  "name": "finchatadvisor",
+  "version": "1.0.0",
+  "description": "AI-Powered Personal Finance Chatbot - Hackonomics 2025",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm start",
+    "mobile": "cd mobile && npm start",
+    "mobile:ios": "cd mobile && npm run ios",
+    "mobile:android": "cd mobile && npm run android",
+    "mobile:web": "cd mobile && npm run web",
+    "build": "cd client && npm run build",
+    "install-all": "npm install && cd server && npm install && cd ../client && npm install && cd ../mobile && npm install",
+    "start": "cd server && npm start"
+  },
+  "keywords": ["fintech", "ai", "chatbot", "financial-literacy", "hackathon"],
+  "author": "Hackonomics 2025 Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+} 
