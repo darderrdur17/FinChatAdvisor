@@ -1,0 +1,12 @@
+node_modules/
+**/node_modules/
+client/build/
+mobile/dist/
+server/data/
+package-lock.json
+**/package-lock.json
+.env
+**/.env
+.DS_Store
+client/src/lib/contract.js
+mobile/src/lib/contract.js

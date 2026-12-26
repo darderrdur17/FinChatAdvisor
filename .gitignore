@@ -16,6 +16,9 @@ yarn-error.log*
 /server/dist/
 /mobile/dist/
 
+# Local SQLite database
+/server/data/
+
 # Logs
 *.log
 logs/
@@ -84,4 +87,7 @@ web-build/
 .parcel-cache/
 
 # Misc
-*.tsbuildinfo 
+*.tsbuildinfo
+
+# WorkBuddy workspace metadata
+.workbuddy-ai/

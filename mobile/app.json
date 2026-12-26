@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "FinChatAdvisor",
+    "slug": "finchatadvisor",
+    "scheme": "finchatadvisor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#2563EB"
+    },
+    "extra": {
+      "apiUrl": "http://localhost:5001/api"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.finchatadvisor.app"
+    },
+    "android": {
+      "package": "com.finchatadvisor.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2563EB"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "FinChatAdvisor"
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}

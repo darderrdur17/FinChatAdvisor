@@ -1,200 +1,46 @@
-# 🎬 FinChatAdvisor - Demo Overview
+# Web Demo Walkthrough
 
-## 🚀 **Live Demo**
+Start the stack with `npm run dev`, then open http://localhost:3000. The API runs on http://localhost:5001 and exposes `GET /health`. Data persists to `server/data/finchatadvisor.sqlite` across restarts; set `DB_PATH=memory` in `server/.env` for a clean slate on every run.
 
-The FinChatAdvisor application is now **LIVE** and running!
+Every flow works without API keys using built-in offline fallbacks. Responses from fallback sources are labelled in the UI.
 
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:5000
-- **Health Check**: http://localhost:5000/health
+## 1. Home (`/`)
 
-## 📱 **Complete Feature Showcase**
+Intro, direct links to the four main areas, and a short "How it works" section. The home screen checks `/health` to show whether the API is reachable.
 
-### 🏠 **Homepage** (`/`)
-- **Hero Section**: Compelling landing page with animated elements
-- **Feature Cards**: Interactive overview of all platform capabilities
-- **Statistics**: User engagement metrics and platform achievements
-- **Call-to-Action**: Direct paths to main features
+## 2. FinBot Chat (`/chat`)
 
-**Test**: Navigate to http://localhost:3000 to see the polished homepage
+- Type `How do I create a budget?` and send. The reply explains the 50/30/20 rule.
+- Follow-up chips come from `POST /api/chat` and can be clicked to continue the conversation.
+- The status line shows whether the reply came from live AI or the offline guide.
+- `Reset chat` clears the conversation. A disclaimer states that FinBot is not a licensed advisor.
 
-### 🤖 **AI Chat Interface** (`/chat`)
-- **Intelligent Conversations**: GPT-powered financial advice
-- **Context Awareness**: Maintains conversation history
-- **Expense Detection**: Automatic categorization of spending mentions
-- **Quick Suggestions**: Dynamic follow-up recommendations
-- **Typing Indicators**: Real-time feedback for better UX
+## 3. Dashboard (`/dashboard`)
 
-**Test Features**:
-- Ask: "Help me create a budget for $4000 monthly income"
-- Try: "I spent $120 on groceries and $50 on gas"
-- Use suggested quick actions for instant guidance
+- On a fresh session the dashboard shows an empty state. Click **Load sample data** to seed a $5,000 monthly budget, current-month expenses, and three goals.
+- **Overview**: income, spent, remaining, savings rate, alerts, and recent expenses with delete buttons.
+- **Budget**: category-by-category bars with over-budget highlighting; **Edit budget** opens the income/category form and offers a 50/30/20 template.
+- **Goals**: create goals, add contributions, and delete goals.
+- **Analytics**: budget health, savings rate, spending by category, and alerts.
+- **Log expense** adds an expense to the current month and refreshes all derived figures.
+- Tabs, modals, loading skeletons, and empty states are keyboard accessible and respect reduced-motion preferences.
 
-### 📊 **Smart Dashboard** (`/dashboard`)
-**Four Complete Sections**:
+## 4. Games (`/games`)
 
-1. **Overview Tab**:
-   - Key financial metrics cards
-   - Spending alerts and insights
-   - Interactive pie charts for category breakdown
-   - Monthly spending trend analysis
+The hub shows real stats, achievements, leaderboard, and recent rounds from `/api/games/stats/:userId` and `/api/games/leaderboard`.
 
-2. **Budget Tab**:
-   - Visual budget allocation with progress bars
-   - Over-budget warnings with specific amounts
-   - Category-wise spending vs. budgeted amounts
+- **Budget Blitz**: choose one of three scenarios (College Student, Young Professional, Family of Four), allocate 100% across seven categories within 180 seconds, then submit. The server scores the allocation and returns a breakdown, coach feedback, rank, and any newly unlocked achievements.
+- **Quiz Quest**: choose difficulty and topic, answer five questions with a 30-second timer each, then review server-graded explanations.
 
-3. **Goals Tab**:
-   - Financial goal tracking with progress visualization
-   - Due date monitoring and monthly targets
-   - Achievement progress indicators
+## 5. News (`/news`)
 
-4. **Analytics Tab**:
-   - Comprehensive financial health scoring
-   - Monthly summaries and savings rate analysis
-   - Visual budget health representation
+- Market snapshot from `/api/news/market` with a Live/Sample badge.
+- Category-filtered headlines from `/api/news/financial`, with impact level, summary, and source. Built-in educational articles are used when no NewsAPI key is configured.
 
-**Test**: Create budgets, view spending analysis, set financial goals
+## 6. Accounts and data isolation
 
-### 🎮 **Learning Games** (`/games`)
-- **Budget Blitz**: Time-pressured budget allocation game
-- **Quiz Quest**: Progressive financial literacy quizzes
-- **Achievement System**: Unlockable badges and progress tracking
-- **Leaderboards**: Competitive scoring with user rankings
+Click **Sign in / Create account** in the sidebar (or the account avatar on mobile viewports) to register or log in with email and password. The session is stored in `localStorage` and sent as `Authorization: Bearer <token>`; your budget, expenses, goals, and game scores stay tied to your account. Without signing in, the app uses a stable anonymous browser ID for development. **Sign out** revokes the token on the server and clears the local session.
 
-**Test**: Play both games, earn achievements, check leaderboard
+## 7. PWA and responsive layout
 
-### 📰 **Financial News** (`/news`)
-- **Real-time Updates**: Live financial news aggregation
-- **Market Data**: Current stock prices with trend indicators
-- **Category Filtering**: News by type (stocks, crypto, economy, etc.)
-- **Impact Assessment**: High/Medium/Low impact categorization
-- **Educational Context**: Learning tips and explanations
-
-**Test**: Browse news, filter by category, view market data
-
-## 🛡️ **Technical Excellence**
-
-### **Backend API Endpoints**
-All endpoints are **functional** and **tested**:
-
-```
-🔹 Chat API
-POST /api/chat - AI-powered financial conversations
-
-🔹 Games API  
-POST /api/games/budget-blitz/start - Start budget game
-POST /api/games/budget-blitz/submit - Submit game results
-GET /api/games/quiz-quest/questions - Get quiz questions
-POST /api/games/quiz-quest/submit - Submit quiz answers
-GET /api/games/leaderboard - Game leaderboards
-
-🔹 Dashboard API
-POST /api/dashboard/budget - Create/update budgets
-GET /api/dashboard/budget/:userId - Get user budget
-POST /api/dashboard/expenses - Log expenses  
-GET /api/dashboard/analytics/:userId - Financial analytics
-
-🔹 News API
-GET /api/news/financial - Financial news feed
-GET /api/news/market - Market data updates
-```
-
-### **Advanced Features**
-- **AI Integration**: OpenAI GPT-3.5 with context awareness
-- **Real-time Data**: Live news and market data processing
-- **Interactive Charts**: Recharts integration for data visualization
-- **Responsive Design**: Mobile-first approach with Tailwind CSS
-- **Micro-animations**: Framer Motion for smooth interactions
-- **Error Handling**: Graceful fallbacks and offline mode
-- **Performance**: Optimized loading and caching strategies
-
-## 🏆 **Hackonomics 2025 Criteria Demonstration**
-
-### ⭐ **Relevancy (5/5)**
-- **Direct Impact**: Addresses 20% student financial literacy gap
-- **Comprehensive Coverage**: Budgeting, saving, investing, credit education
-- **Target Audience**: Students, young professionals, families
-- **Real-world Application**: Practical financial skills development
-
-### 🔧 **Technical Execution (5/5)**
-- **Full-stack Architecture**: React + Node.js + Express
-- **AI Integration**: Advanced NLP with OpenAI
-- **Live Data Streams**: Real-time news and market APIs
-- **Modern Tech Stack**: Latest React 18, Tailwind CSS, Framer Motion
-- **Production Ready**: Security, rate limiting, error handling
-
-### 🎨 **Presentation (5/5)**
-- **Intuitive Design**: Clean, modern interface
-- **Accessibility**: WCAG 2.1 AA compliant
-- **Smooth Animations**: Micro-interactions throughout
-- **Responsive Layout**: Perfect on mobile and desktop
-- **Visual Hierarchy**: Clear navigation and information architecture
-
-### 📈 **Impact (5/5)**
-- **Measurable Outcomes**: Quiz scores, game achievements, budget accuracy
-- **Scalable Platform**: Can serve thousands of concurrent users
-- **Educational Value**: Progressive learning with immediate feedback
-- **Community Features**: Leaderboards and competitive elements
-
-### 💡 **Innovation (5/5)**
-- **Conversational AI**: Natural language financial education
-- **Gamified Learning**: Unique approach to serious financial topics
-- **Integrated Experience**: Seamless flow between chat, games, and analytics
-- **Adaptive Content**: Personalized learning paths and recommendations
-
-## 🎯 **Awards Strategy Achievement**
-
-### 🏆 **Technical Award**
-✅ **Advanced AI/ML**: GPT integration with context awareness  
-✅ **Real-time Data**: Live news and market data processing  
-✅ **Scalable Architecture**: Production-ready with security measures  
-✅ **Innovation**: Expense categorization and financial health scoring  
-
-### 🎨 **Design Award**
-✅ **Consistent Design System**: Custom color palette and typography  
-✅ **Micro-interactions**: Smooth animations and transitions  
-✅ **Accessibility**: WCAG compliant with responsive design  
-✅ **User Experience**: Intuitive navigation and clear information hierarchy  
-
-### 🥇 **First Place**
-✅ **Educational Impact**: Measurable learning outcomes  
-✅ **User Engagement**: Gamification and achievement systems  
-✅ **Real-world Value**: Practical financial skills development  
-✅ **Innovation**: Unique combination of AI, games, and education  
-
-## 🚦 **Quick Test Scenarios**
-
-### **5-Minute Demo Flow**:
-1. **Homepage** → Click "Start Chatting"
-2. **Chat** → Ask "Help me budget $3000/month"
-3. **Dashboard** → View budget visualization
-4. **Games** → Play Budget Blitz game
-5. **News** → Check latest financial updates
-
-### **Judge Demonstration**:
-1. Show AI conversation with contextual responses
-2. Demonstrate expense categorization in chat
-3. Display budget dashboard with real-time charts
-4. Play games to show educational value
-5. Browse news with impact categorization
-
-## 🔥 **Production Readiness**
-
-✅ **Security**: API rate limiting, input validation, CORS  
-✅ **Performance**: Optimized bundle sizes, lazy loading  
-✅ **Error Handling**: Graceful fallbacks for all API failures  
-✅ **Accessibility**: Screen reader support, keyboard navigation  
-✅ **Mobile Responsive**: Perfect experience on all devices  
-✅ **SEO Optimized**: Proper meta tags and semantic HTML  
-
----
-
-## 🎉 **Ready for Demo!**
-
-The FinChatAdvisor platform is **complete** and **ready** for Hackonomics 2025 submission!
-
-**Access the app**: http://localhost:3000  
-**API Health**: http://localhost:5000/health  
-
-*Built with ❤️ for Hackonomics 2025 - Empowering Financial Literacy Through AI* 
+`client/public/manifest.json` and `service-worker.js` make the production build installable. The service worker caches the app shell only, never `/api/`. Resize the browser below 1024px to see the drawer navigation and single-column layouts.

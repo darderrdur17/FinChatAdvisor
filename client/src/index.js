@@ -7,5 +7,14 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <App />
-  </React.StrictMode>
-); 
+  </React.StrictMode>,
+);
+
+// Installable PWA: register the offline shell only in production builds.
+if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js').catch(() => {
+      // Service workers are an enhancement; the app works without one.
+    });
+  });
+}

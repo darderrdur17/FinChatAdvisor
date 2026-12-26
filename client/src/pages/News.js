@@ -1,340 +1,330 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { 
-  Newspaper, 
-  TrendingUp, 
-  TrendingDown, 
-  Clock, 
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Clock,
   ExternalLink,
-  Filter,
+  Lightbulb,
+  Newspaper,
   RefreshCw,
-  AlertCircle,
-  DollarSign
+  TrendingDown,
+  TrendingUp,
 } from 'lucide-react';
-import axios from 'axios';
+import { getErrorMessage, newsApi } from '../lib/api';
+import { formatCompact, formatCurrency, formatPercent, timeAgo } from '../lib/format';
+import { NEWS_CATEGORY_LABELS, NEWS_CATEGORY_TONES } from '../lib/constants';
+import { Badge, Button, Card, EmptyState, Page, PageHeader, Skeleton } from '../components/ui';
+
+const IMPACT_META = {
+  high: { label: 'High impact', tone: 'rose' },
+  medium: { label: 'Medium impact', tone: 'amber' },
+  low: { label: 'Low impact', tone: 'green' },
+};
+
+function MarketCard({ quote }) {
+  const positive = quote.change >= 0;
+  return (
+    <Card className="p-4">
+      <div className="flex items-start justify-between">
+        <span className="text-sm font-bold tracking-wide text-slate-900">{quote.symbol}</span>
+        <span
+          className={`flex items-center gap-1 text-xs font-semibold ${positive ? 'text-emerald-600' : 'text-rose-600'}`}
+        >
+          {positive ? (
+            <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {formatPercent(quote.changePercent, { sign: true, decimals: 2 })}
+        </span>
+      </div>
+      <p className="tabular mt-2 text-2xl font-bold text-slate-900">
+        {formatCurrency(quote.price, { cents: true })}
+      </p>
+      <div className="mt-1 flex items-center justify-between text-xs">
+        <span className={`tabular font-medium ${positive ? 'text-emerald-600' : 'text-rose-600'}`}>
+          {formatCurrency(quote.change, { cents: true, sign: true })}
+        </span>
+        <span className="tabular text-slate-400">Vol {formatCompact(quote.volume)}</span>
+      </div>
+    </Card>
+  );
+}
+
+function ArticleCard({ article }) {
+  const tone = NEWS_CATEGORY_TONES[article.category] || 'slate';
+  const impact = IMPACT_META[article.impact] || IMPACT_META.low;
+  const hasLink = Boolean(article.url && article.url !== '#');
+
+  return (
+    <Card className="overflow-hidden p-5 transition hover:shadow-lift sm:p-6">
+      <div className="flex flex-col gap-5 sm:flex-row">
+        {article.urlToImage && (
+          <img
+            src={article.urlToImage}
+            alt=""
+            loading="lazy"
+            className="h-40 w-full shrink-0 rounded-xl object-cover sm:h-28 sm:w-44"
+            onError={(event) => {
+              event.currentTarget.style.display = 'none';
+            }}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <Badge tone={tone}>{NEWS_CATEGORY_LABELS[article.category] || 'General'}</Badge>
+            <Badge tone={impact.tone}>{impact.label}</Badge>
+            <span className="font-medium text-slate-600">{article.source}</span>
+            <span aria-hidden="true">·</span>
+            <span>{timeAgo(article.publishedAt)}</span>
+          </div>
+
+          <h3 className="mt-2.5 text-lg font-semibold leading-snug text-slate-900">
+            {article.title}
+          </h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{article.description}</p>
+
+          {article.summary && (
+            <div className="mt-3 flex items-start gap-2 rounded-xl bg-blue-50 px-3.5 py-2.5 text-sm text-blue-800">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" aria-hidden="true" />
+              <p>
+                <span className="font-semibold">Quick summary:</span> {article.summary}
+              </p>
+            </div>
+          )}
+
+          {hasLink && (
+            <a
+              href={article.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700"
+            >
+              Read full article
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 const News = () => {
   const [articles, setArticles] = useState([]);
-  const [marketData, setMarketData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [availableCategories, setAvailableCategories] = useState([]);
+  const [market, setMarket] = useState({ data: [], isLiveData: false });
+  const [newsLive, setNewsLive] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
 
-  const categories = [
-    { id: 'all', label: 'All News', color: 'gray' },
-    { id: 'stocks', label: 'Stocks', color: 'blue' },
-    { id: 'cryptocurrency', label: 'Crypto', color: 'purple' },
-    { id: 'economy', label: 'Economy', color: 'green' },
-    { id: 'monetary-policy', label: 'Fed Policy', color: 'red' },
-    { id: 'general', label: 'General', color: 'orange' }
-  ];
+  const load = useCallback(async () => {
+    const [newsResult, marketResult] = await Promise.allSettled([
+      newsApi.financial(),
+      newsApi.market(),
+    ]);
 
-  useEffect(() => {
-    fetchNews();
-    fetchMarketData();
+    if (newsResult.status === 'fulfilled') {
+      setArticles(newsResult.value.articles || []);
+      setAvailableCategories(newsResult.value.categories || []);
+      setNewsLive(Boolean(newsResult.value.isLiveData));
+      setLastUpdated(
+        newsResult.value.lastUpdated ? new Date(newsResult.value.lastUpdated) : new Date(),
+      );
+      setError(null);
+    } else {
+      setError(getErrorMessage(newsResult.reason, 'Could not load the latest news.'));
+    }
+
+    if (marketResult.status === 'fulfilled') {
+      setMarket({
+        data: marketResult.value.data || [],
+        isLiveData: Boolean(marketResult.value.isLiveData),
+      });
+    }
   }, []);
 
-  const fetchNews = async () => {
-    try {
-      const response = await axios.get('/api/news/financial');
-      setArticles(response.data.articles);
-      setLastUpdated(new Date(response.data.lastUpdated));
-      setLoading(false);
-    } catch (error) {
-      console.error('Error fetching news:', error);
-      // Fallback to mock data
-      setArticles(mockArticles);
-      setLastUpdated(new Date());
-      setLoading(false);
-    }
-  };
-
-  const fetchMarketData = async () => {
-    try {
-      const response = await axios.get('/api/news/market');
-      setMarketData(response.data.data);
-    } catch (error) {
-      console.error('Error fetching market data:', error);
-      setMarketData(mockMarketData);
-    }
-  };
-
-  const mockArticles = [
-    {
-      id: 'mock-1',
-      title: 'Federal Reserve Keeps Interest Rates Unchanged',
-      description: 'The Federal Reserve maintained the federal funds rate at current levels as inflation shows signs of cooling.',
-      url: '#',
-      source: 'FinChatAdvisor',
-      publishedAt: new Date().toISOString(),
-      urlToImage: null,
-      summary: 'Fed holds rates steady as inflation cools',
-      category: 'monetary-policy',
-      impact: 'high'
-    },
-    {
-      id: 'mock-2',
-      title: 'Stock Market Rally Continues as Tech Leads Gains',
-      description: 'Major technology stocks drove the market higher today as investors remained optimistic about earnings.',
-      url: '#',
-      source: 'FinChatAdvisor',
-      publishedAt: new Date().toISOString(),
-      urlToImage: null,
-      summary: 'Tech stocks drive market rally',
-      category: 'stocks',
-      impact: 'medium'
-    },
-    {
-      id: 'mock-3',
-      title: 'Cryptocurrency Market Shows Resilience',
-      description: 'Bitcoin and other major cryptocurrencies maintained their gains despite regulatory uncertainty.',
-      url: '#',
-      source: 'FinChatAdvisor',
-      publishedAt: new Date().toISOString(),
-      urlToImage: null,
-      summary: 'Crypto market stays strong amid regulation talks',
-      category: 'cryptocurrency',
-      impact: 'medium'
-    }
-  ];
-
-  const mockMarketData = [
-    { symbol: 'SPY', price: 445.50, change: 2.30, changePercent: '+0.52', volume: 45000000 },
-    { symbol: 'QQQ', price: 378.25, change: -1.15, changePercent: '-0.30', volume: 32000000 },
-    { symbol: 'AAPL', price: 175.80, change: 3.20, changePercent: '+1.85', volume: 58000000 }
-  ];
-
-  const filteredArticles = selectedCategory === 'all' 
-    ? articles 
-    : articles.filter(article => article.category === selectedCategory);
-
-  const getImpactColor = (impact) => {
-    switch (impact) {
-      case 'high': return 'text-red-600 bg-red-100';
-      case 'medium': return 'text-yellow-600 bg-yellow-100';
-      case 'low': return 'text-green-600 bg-green-100';
-      default: return 'text-gray-600 bg-gray-100';
-    }
-  };
-
-  const getCategoryColor = (categoryId) => {
-    const category = categories.find(cat => cat.id === categoryId);
-    const colorMap = {
-      gray: 'bg-gray-100 text-gray-800',
-      blue: 'bg-blue-100 text-blue-800',
-      purple: 'bg-purple-100 text-purple-800',
-      green: 'bg-green-100 text-green-800',
-      red: 'bg-red-100 text-red-800',
-      orange: 'bg-orange-100 text-orange-800'
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      await load();
+      if (!cancelled) setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
     };
-    return colorMap[category?.color] || colorMap.gray;
+  }, [load]);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
   };
+
+  const categories = useMemo(() => ['all', ...availableCategories], [availableCategories]);
+  const filteredArticles = useMemo(
+    () =>
+      selectedCategory === 'all'
+        ? articles
+        : articles.filter((article) => article.category === selectedCategory),
+    [articles, selectedCategory],
+  );
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8"
-        >
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">Financial News</h1>
-              <p className="text-gray-600">Stay updated with the latest market news and insights</p>
-            </div>
-            <button
-              onClick={() => {
-                fetchNews();
-                fetchMarketData();
-              }}
-              className="flex items-center px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-            >
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Refresh
-            </button>
-          </div>
-          {lastUpdated && (
-            <div className="flex items-center text-sm text-gray-500 mt-2">
-              <Clock className="w-4 h-4 mr-1" />
-              Last updated: {lastUpdated.toLocaleTimeString()}
-            </div>
-          )}
-        </motion.div>
+    <Page>
+      <PageHeader
+        eyebrow="Market intelligence"
+        title="Financial news"
+        description="Headlines and market quotes, with plain-language summaries to help you connect the news to your money."
+        actions={
+          <Button
+            variant="secondary"
+            onClick={refresh}
+            loading={refreshing}
+            aria-label="Refresh news"
+          >
+            {!refreshing && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            Refresh
+          </Button>
+        }
+      />
 
-        {/* Market Data */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="bg-white rounded-xl shadow-soft p-6 mb-8"
-        >
-          <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center">
-            <DollarSign className="w-5 h-5 mr-2" />
-            Market Overview
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {marketData.map((stock, index) => (
-              <div key={stock.symbol} className="border border-gray-200 rounded-lg p-4">
-                <div className="flex justify-between items-start mb-2">
-                  <span className="font-semibold text-gray-900">{stock.symbol}</span>
-                  <span className={`flex items-center text-sm ${
-                    stock.change >= 0 ? 'text-green-600' : 'text-red-600'
-                  }`}>
-                    {stock.change >= 0 ? (
-                      <TrendingUp className="w-4 h-4 mr-1" />
-                    ) : (
-                      <TrendingDown className="w-4 h-4 mr-1" />
-                    )}
-                    {stock.changePercent}
-                  </span>
-                </div>
-                <div className="text-2xl font-bold text-gray-900">${stock.price}</div>
-                <div className={`text-sm ${stock.change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {stock.change >= 0 ? '+' : ''}{stock.change}
-                </div>
-              </div>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* Category Filter */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="mb-8"
-        >
-          <div className="flex items-center space-x-4 overflow-x-auto pb-2">
-            <div className="flex items-center text-gray-700 mr-4">
-              <Filter className="w-4 h-4 mr-2" />
-              Filter:
-            </div>
-            {categories.map((category) => (
-              <button
-                key={category.id}
-                onClick={() => setSelectedCategory(category.id)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
-                  selectedCategory === category.id
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-200'
-                }`}
-              >
-                {category.label}
-              </button>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* News Articles */}
-        <div className="space-y-6">
-          {loading ? (
-            <div className="text-center py-12">
-              <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4 text-gray-400" />
-              <p className="text-gray-600">Loading financial news...</p>
-            </div>
-          ) : filteredArticles.length === 0 ? (
-            <div className="text-center py-12">
-              <Newspaper className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-              <p className="text-gray-600">No news articles found for this category.</p>
-            </div>
-          ) : (
-            filteredArticles.map((article, index) => (
-              <motion.article
-                key={article.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="bg-white rounded-xl shadow-soft p-6 hover:shadow-medium transition-shadow"
-              >
-                <div className="flex flex-col lg:flex-row lg:items-start lg:space-x-6">
-                  {article.urlToImage && (
-                    <div className="lg:w-48 lg:flex-shrink-0 mb-4 lg:mb-0">
-                      <img
-                        src={article.urlToImage}
-                        alt={article.title}
-                        className="w-full h-32 lg:h-24 object-cover rounded-lg"
-                      />
-                    </div>
-                  )}
-                  
-                  <div className="flex-1">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2">
-                          {article.title}
-                        </h3>
-                        <div className="flex items-center space-x-4 text-sm text-gray-500 mb-3">
-                          <span>{article.source}</span>
-                          <span>•</span>
-                          <span>{new Date(article.publishedAt).toLocaleDateString()}</span>
-                          <span>•</span>
-                          <span 
-                            className={`px-2 py-1 rounded text-xs font-medium ${getCategoryColor(article.category)}`}
-                          >
-                            {categories.find(cat => cat.id === article.category)?.label || 'General'}
-                          </span>
-                        </div>
-                      </div>
-                      
-                      <div className="flex flex-col items-end space-y-2 ml-4">
-                        <span className={`px-2 py-1 rounded text-xs font-medium ${getImpactColor(article.impact)}`}>
-                          {article.impact?.toUpperCase() || 'LOW'} IMPACT
-                        </span>
-                        {article.url !== '#' && (
-                          <a
-                            href={article.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 hover:text-blue-700"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <p className="text-gray-600 mb-3 line-clamp-3">{article.description}</p>
-                    
-                    {article.summary && (
-                      <div className="bg-blue-50 border-l-4 border-blue-500 p-3 rounded">
-                        <div className="flex items-start">
-                          <AlertCircle className="w-4 h-4 text-blue-500 mr-2 mt-0.5 flex-shrink-0" />
-                          <p className="text-blue-800 text-sm font-medium">
-                            Quick Summary: {article.summary}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </motion.article>
-            ))
-          )}
-        </div>
-
-        {/* Educational Note */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="mt-12 bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl p-6 text-white"
-        >
-          <h3 className="text-lg font-bold mb-2">💡 Understanding Financial News</h3>
-          <p className="text-blue-100">
-            Financial news can impact your investments and financial decisions. Here are key tips:
-          </p>
-          <ul className="mt-3 space-y-1 text-blue-100">
-            <li>• Look for long-term trends rather than daily fluctuations</li>
-            <li>• Consider multiple sources for important financial decisions</li>
-            <li>• Focus on news relevant to your financial goals</li>
-            <li>• Don't make emotional decisions based on headlines</li>
-          </ul>
-        </motion.div>
+      <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <Badge tone={newsLive ? 'green' : 'amber'}>
+          {newsLive ? 'Live headlines' : 'Educational sample headlines'}
+        </Badge>
+        <Badge tone={market.isLiveData ? 'green' : 'amber'}>
+          {market.isLiveData ? 'Live market quotes' : 'Simulated market quotes'}
+        </Badge>
+        {lastUpdated && (
+          <span className="flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            Updated {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        )}
       </div>
-    </div>
+
+      {/* Market overview */}
+      <section aria-labelledby="market-heading" className="mb-8">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="market-heading" className="text-lg font-semibold text-slate-900">
+            Market overview
+          </h2>
+          <span className="text-xs text-slate-400">
+            {market.isLiveData ? 'Quotes via Alpha Vantage' : 'Sample quotes for demonstration'}
+          </span>
+        </div>
+        {loading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((index) => (
+              <Skeleton key={index} className="h-28" />
+            ))}
+          </div>
+        ) : market.data.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={TrendingDown}
+              title="Market data unavailable"
+              description="Quotes could not be loaded right now. Pull refresh to try again."
+            />
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {market.data.slice(0, 4).map((quote) => (
+              <MarketCard key={quote.symbol} quote={quote} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Category filter */}
+      <div
+        className="mb-5 flex items-center gap-2 overflow-x-auto pb-1"
+        role="group"
+        aria-label="Filter news by category"
+      >
+        {categories.map((category) => {
+          const active = selectedCategory === category;
+          return (
+            <button
+              key={category}
+              type="button"
+              onClick={() => setSelectedCategory(category)}
+              aria-pressed={active}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${
+                active
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700'
+              }`}
+            >
+              {category === 'all' ? 'All news' : NEWS_CATEGORY_LABELS[category] || category}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Articles */}
+      {loading ? (
+        <div className="space-y-4">
+          {[0, 1, 2].map((index) => (
+            <Skeleton key={index} className="h-40" />
+          ))}
+        </div>
+      ) : error ? (
+        <Card>
+          <EmptyState
+            icon={AlertTriangle}
+            title="Could not load news"
+            description={error}
+            action={
+              <Button onClick={refresh} loading={refreshing}>
+                Try again
+              </Button>
+            }
+          />
+        </Card>
+      ) : filteredArticles.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={Newspaper}
+            title="No articles in this category"
+            description="Try another topic or refresh for the latest headlines."
+            action={
+              <Button variant="secondary" onClick={() => setSelectedCategory('all')}>
+                Show all news
+              </Button>
+            }
+          />
+        </Card>
+      ) : (
+        <div className="space-y-4">
+          {filteredArticles.map((article) => (
+            <ArticleCard key={article.id || article.url || article.title} article={article} />
+          ))}
+        </div>
+      )}
+
+      {/* Educational note */}
+      <Card className="mt-8 overflow-hidden bg-gradient-to-br from-blue-600 to-violet-700 p-6 text-white sm:p-8">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+            <Lightbulb className="h-5 w-5 text-amber-300" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold">How to read financial news</h2>
+            <ul className="mt-3 grid gap-2 text-sm text-blue-100 sm:grid-cols-2">
+              <li>• Look for long-term trends instead of daily swings.</li>
+              <li>• Check more than one source before acting on a headline.</li>
+              <li>• Ask how the story affects your own goals and budget.</li>
+              <li>• Avoid big money decisions driven by a single headline.</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+    </Page>
   );
 };
 
-export default News; 
+export default News;

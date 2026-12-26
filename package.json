@@ -1,24 +1,47 @@
 {
   "name": "finchatadvisor",
   "version": "1.0.0",
-  "description": "AI-Powered Personal Finance Chatbot - Hackonomics 2025",
+  "description": "AI-Powered Personal Finance Chatbot - Web, PWA and Expo mobile",
   "main": "server/index.js",
   "scripts": {
     "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "server": "cd server && npm run dev",
-    "client": "cd client && npm start",
-    "mobile": "cd mobile && npm start",
-    "mobile:ios": "cd mobile && npm run ios",
-    "mobile:android": "cd mobile && npm run android",
-    "mobile:web": "cd mobile && npm run web",
-    "build": "cd client && npm run build",
-    "install-all": "npm install && cd server && npm install && cd ../client && npm install && cd ../mobile && npm install",
-    "start": "cd server && npm start"
+    "server": "npm --prefix server run dev",
+    "server:start": "npm --prefix server start",
+    "client": "npm --prefix client start",
+    "build": "npm --prefix client run build",
+    "preview": "node scripts/preview.js",
+    "mobile": "npm --prefix mobile start",
+    "mobile:ios": "npm --prefix mobile run ios",
+    "mobile:android": "npm --prefix mobile run android",
+    "mobile:web": "npm --prefix mobile run web",
+    "mobile:export": "npm --prefix mobile run export:web",
+    "start": "npm --prefix server start",
+    "test": "npm run test:server && npm run test:client",
+    "test:server": "npm --prefix server test",
+    "test:client": "CI=true npm --prefix client test -- --watchAll=false",
+    "test:e2e": "node scripts/e2e/run.js",
+    "contract:generate": "node scripts/generate-contract.js",
+    "contract:check": "node scripts/generate-contract.js --check",
+    "lint": "npm run lint:server && CI=true npm --prefix client run build",
+    "lint:server": "eslint server --ext .js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "node scripts/verify.js",
+    "install-all": "npm install && npm --prefix server install && npm --prefix client install && npm --prefix mobile install"
   },
-  "keywords": ["fintech", "ai", "chatbot", "financial-literacy", "hackathon"],
+  "keywords": [
+    "fintech",
+    "ai",
+    "chatbot",
+    "financial-literacy",
+    "expo"
+  ],
   "author": "Hackonomics 2025 Team",
   "license": "MIT",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "eslint": "^8.57.1",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
   }
-} 
+}

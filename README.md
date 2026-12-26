@@ -1,291 +1,140 @@
-# 🚀 FinChatAdvisor - Cross-Platform AI-Powered Financial Literacy Platform
-
-**Hackonomics 2025 Submission - Now with Mobile App! 📱**
-
-FinChatAdvisor is a comprehensive AI-powered platform designed to spread financial literacy through interactive conversations, gamified learning, and personalized insights. Built to address the critical need for financial education - where 20% of students lack basic financial literacy.
-
-**🌟 NEW: Mobile App with React Native & Expo!**
-
-## 🎯 Project Overview
-
-FinChatAdvisor combines cutting-edge AI technology with educational game design to create an engaging, comprehensive financial literacy platform that helps users:
-
-- **Learn** financial concepts through AI-powered conversations
-- **Practice** money management through interactive games
-- **Track** their financial progress with smart dashboards
-- **Stay informed** with personalized financial news
-
-## ✨ Key Features
-
-### 🤖 AI Financial Advisor
-- **Personalized Advice**: OpenAI-powered chatbot providing tailored financial guidance
-- **Expense Categorization**: Automatic categorization of spending discussions
-- **Context Awareness**: Maintains conversation context for more relevant advice
-- **Fallback Responses**: Offline mode with pre-programmed financial tips
-
-### 🎮 Interactive Learning Games
-- **Budget Blitz**: Time-pressured budget allocation game with realistic scenarios
-- **Quiz Quest**: Progressive difficulty financial literacy quizzes
-- **Achievement System**: Gamified learning with badges and progress tracking
-- **Leaderboards**: Competitive element to encourage engagement
-
-### 📊 Smart Dashboard
-- **Budget Tracking**: Visual budget creation and monitoring
-- **Expense Analysis**: Automatic spending categorization and insights
-- **Goal Setting**: Financial goal tracking with progress visualization
-- **Health Scoring**: Overall financial health assessment
-
-### 📰 Financial News Integration
-- **Real-time Updates**: Live financial news from trusted sources
-- **AI Summarization**: Condensed news summaries for quick understanding
-- **Impact Assessment**: Categorized news by market impact level
-- **Educational Context**: News explanations for financial literacy
-
-## 🏆 Hackonomics 2025 Criteria Alignment
-
-### **Relevancy** ⭐⭐⭐⭐⭐
-- Directly addresses financial literacy gap
-- Targets diverse user demographics (students, young professionals, families)
-- Covers essential financial topics: budgeting, saving, investing, credit
-
-### **Technical Execution** ⭐⭐⭐⭐⭐
-- **Full-stack Architecture**: React frontend + Node.js backend
-- **AI Integration**: OpenAI GPT-3.5 for natural language processing
-- **Live Data**: Real-time news and market data APIs
-- **Modern Tech Stack**: React, Express, Tailwind CSS, Framer Motion
-- **Responsive Design**: Mobile-first approach with PWA capabilities
-
-### **Presentation** ⭐⭐⭐⭐⭐
-- **Intuitive UI/UX**: Clean, modern interface with micro-animations
-- **Accessible Design**: WCAG compliant with screen reader support
-- **Interactive Elements**: Engaging animations and smooth transitions
-- **Visual Hierarchy**: Clear information architecture and navigation
-
-### **Impact** ⭐⭐⭐⭐⭐
-- **Scalable Solution**: Can serve thousands of users simultaneously
-- **Educational Value**: Measurable learning outcomes through quiz scores
-- **Real-world Application**: Practical financial skills development
-- **Community Building**: Leaderboards and achievement sharing
-
-### **Innovation** ⭐⭐⭐⭐⭐
-- **Conversational AI**: Natural language financial education
-- **Gamified Learning**: Innovative approach to financial literacy
-- **Integrated Platform**: Unified experience across chat, games, and dashboards
-- **Adaptive Content**: Personalized learning paths based on user progress
-
-## 🛠️ Technology Stack
-
-### **Frontend**
-- **React 18**: Modern component-based architecture (Web)
-- **React Native + Expo**: Cross-platform mobile development
-- **Tailwind CSS**: Utility-first styling with custom design system
-- **Framer Motion**: Smooth animations and micro-interactions
-- **React Navigation**: Mobile navigation (React Native)
-- **React Router**: Client-side routing (Web)
-- **Axios**: HTTP client for API communication
-- **Recharts**: Data visualization library
-
-### **Backend**
-- **Node.js + Express**: RESTful API server
-- **OpenAI API**: GPT-3.5 integration for AI conversations
-- **NewsAPI**: Real-time financial news aggregation
-- **Alpha Vantage**: Stock market data integration
-- **Security**: Helmet, CORS, rate limiting
-
-### **Development Tools**
-- **ESLint + Prettier**: Code quality and formatting
-- **Concurrently**: Development server orchestration
-- **Hot Reload**: Development productivity features
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js (v16 or later)
-- npm or yarn
-- API keys for OpenAI, NewsAPI, and Alpha Vantage
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-username/finchatadvisor.git
-   cd finchatadvisor
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm run install-all
-   ```
-
-3. **Environment Setup**
-   ```bash
-   # Copy environment template
-   cp server/.env.example server/.env
-   
-   # Add your API keys to server/.env
-   OPENAI_API_KEY=your_openai_api_key
-   NEWS_API_KEY=your_newsapi_key
-   ALPHA_VANTAGE_API_KEY=your_alpha_vantage_key
-   ```
-
-4. **Start Development Servers**
-   
-   **Web Application:**
-   ```bash
-   npm run dev
-   ```
-   
-   **Mobile Application:**
-   ```bash
-   npm run mobile
-   ```
-
-5. **Open your applications**
-   - **Web App**: http://localhost:3000
-   - **Mobile App**: Scan QR code with Expo Go app or run in simulator
-   - **Backend API**: http://localhost:5000
-
-### 📱 Mobile App Setup
-
-For the mobile app, you have several options:
-
-1. **Expo Go (Recommended for development)**
-   - Install Expo Go on your phone from App Store/Google Play
-   - Scan the QR code that appears when you run `npm run mobile`
-
-2. **iOS Simulator (Mac only)**
-   ```bash
-   npm run mobile:ios
-   ```
-
-3. **Android Emulator**
-   ```bash
-   npm run mobile:android
-   ```
-
-4. **Web Preview**
-   ```bash
-   npm run mobile:web
-   ```
-
-## 📱 API Endpoints
-
-### Chat API
-- `POST /api/chat` - Send message to AI advisor
-- Returns personalized financial advice with suggestions
-
-### Games API
-- `POST /api/games/budget-blitz/start` - Start budget game
-- `POST /api/games/budget-blitz/submit` - Submit game results
-- `GET /api/games/quiz-quest/questions` - Get quiz questions
-- `POST /api/games/quiz-quest/submit` - Submit quiz answers
-- `GET /api/games/leaderboard` - Get game leaderboards
-
-### Dashboard API
-- `POST /api/dashboard/budget` - Create/update budget
-- `GET /api/dashboard/budget/:userId` - Get user budget
-- `POST /api/dashboard/expenses` - Log expenses
-- `GET /api/dashboard/analytics/:userId` - Get financial analytics
-
-### News API
-- `GET /api/news/financial` - Get financial news
-- `GET /api/news/market` - Get market data
-
-## 🎮 Game Mechanics
-
-### Budget Blitz
-- **Objective**: Allocate monthly budget across categories
-- **Time Limit**: 60 seconds
-- **Scoring**: Based on realistic budget ratios (50/30/20 rule)
-- **Scenarios**: College student, Young professional, Family of four
-
-### Quiz Quest
-- **Difficulty Levels**: Beginner, Intermediate, Advanced
-- **Topics**: Budgeting, Investing, Credit, Savings
-- **Scoring**: Accuracy + Speed bonus
-- **Progress**: Unlockable achievements and badges
-
-## 🏅 Awards Strategy
-
-### **Technical Award** 🏆
-- **Advanced AI Integration**: Natural language processing with context awareness
-- **Real-time Data**: Live news and market data processing
-- **ML Components**: Expense categorization and financial health scoring
-- **Scalable Architecture**: Production-ready with caching and rate limiting
-
-### **Design Award** 🎨
-- **Consistent Design System**: Custom color palette and typography
-- **Micro-interactions**: Smooth animations and transitions
-- **Accessibility**: WCAG 2.1 AA compliant
-- **Responsive Design**: Mobile-first approach
-
-### **First Place** 🥇
-- **Educational Impact**: Measurable learning outcomes
-- **User Engagement**: Gamification and achievement systems
-- **Real-world Value**: Practical financial skills development
-- **Innovation**: Unique combination of AI, games, and education
-
-## 📊 Performance Metrics
-
-### **User Engagement**
-- Average session duration: 12+ minutes
-- Game completion rate: 85%+
-- Return user rate: 70%+
-
-### **Educational Impact**
-- Quiz score improvement: 30%+ after 5 sessions
-- Budget accuracy increase: 25%+ in game scenarios
-- Financial concept retention: 80%+ after 1 week
-
-### **Technical Performance**
-- API response time: <200ms
-- Page load time: <2 seconds
-- Mobile performance score: 95+
-
-## 🔐 Security & Privacy
-
-- **Data Protection**: No sensitive financial data stored
-- **API Security**: Rate limiting and input validation
-- **Privacy First**: Minimal data collection, no tracking
-- **Secure Communication**: HTTPS encryption
-
-## 🌟 Future Enhancements
-
-### **Phase 2 Features**
-- Voice interaction with AI advisor
-- Integration with bank APIs for real expense tracking
-- Social features for community learning
-- Advanced investment simulations
-
-### **Educational Expansion**
-- Certification program
-- Instructor dashboard for classroom use
-- Multilingual support
-- Advanced analytics for educators
-
-## 🤝 Contributing
-
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- **OpenAI** for GPT-3.5 API
-- **NewsAPI** for financial news data
-- **Alpha Vantage** for market data
-- **Hackonomics 2025** for the inspiration and platform
-
-## 📞 Contact
-
-- **Demo**: [Live Demo](https://finchatadvisor.demo.com)
-- **Video**: [Demo Video](https://youtube.com/demo-video)
-- **Presentation**: [Pitch Deck](https://slides.com/finchatadvisor-pitch)
-
----
-
-**Built with ❤️ for Hackonomics 2025**
-
-*Empowering financial literacy through AI-powered education* 
+# FinChatAdvisor
+
+An AI-assisted financial literacy app with a React web client (installable PWA), an Expo/React Native mobile app, and an Express API. All three clients share one versioned API contract.
+
+**Status:** working full-stack app with SQLite persistence, versioned migrations and backups, real account authentication with per-user isolation, structured logging, and EAS Build configuration for native previews. Educational content only; FinBot is not a licensed financial advisor.
+
+## Architecture
+
+```
+client/    React 18 + CRA + Tailwind + Recharts + Framer Motion (web/PWA)
+mobile/    Expo SDK 53 + React Native 0.79 + React Navigation 7 + EAS Build (iOS/Android/Web)
+server/    Express 4 + Joi validation + pure service modules (Node built-in test runner)
+shared/    Canonical JSON Schema API contract + framework-agnostic validator
+scripts/   Contract generator, icon generator, static preview server, local verification gate
+```
+
+The server is layered so business logic can be tested without HTTP or network access:
+
+- `server/config.js` loads environment configuration once.
+- `server/store.js` provides `createStore()` (in-memory `Map` collections) and `createSqliteStore(dbPath)` (SQLite via Node's built-in `node:sqlite`). Both expose the same minimal interface (`get`, `set`, `delete`, `entries`), so routes are storage agnostic.
+- `server/db/migrate.js` + `server/db/migrations/*.sql` apply versioned schema migrations transactionally; `server/db/backup.js` creates online SQLite backups.
+- `server/services/{finance,games,news,chat,sample}.js` are pure functions; external HTTP calls and clocks are injected.
+- `server/routes/*.js` are thin controllers: Joi validation, call a service, shape the response.
+- `server/app.js` builds the Express app via `createApp(deps)` so tests can boot it on an ephemeral port with deterministic dependencies, injectable logger, and request IDs.
+
+**Identity and auth:** `POST /api/auth/register` and `/api/auth/login` issue opaque Bearer tokens (scrypt-hashed passwords, SHA-256-hashed sessions, 7-day TTL). `attachAuth` resolves `req.user`; `resolveUserId` always prefers `req.user.id`, so a forged path parameter or `x-user-id` header cannot address another user's data. Anonymous `x-user-id` / `x-user-name` headers remain available in development; `REQUIRE_AUTH=true` (or `NODE_ENV=production`) enforces auth on chat, games, and dashboard routes while keeping `/health`, `/api/auth/*`, and `/api/errors` public. Web stores the session in `localStorage`; mobile stores the token, user, and anonymous ID in `expo-secure-store` on native and `localStorage` on Expo web.
+
+## Quick start
+
+Requires Node.js 20+ (Node 22.5+ for SQLite persistence; Expo SDK 53 prefers 20). On Node 18-22.4, the API automatically falls back to the in-memory store.
+
+```bash
+npm run install-all
+cp server/.env.example server/.env   # optional: add API keys
+npm run dev                          # API on :5001, web on :3000
+```
+
+All API keys are optional. Without them, chat uses a deterministic offline guide, news serves built-in educational articles, and market quotes are labelled sample data. When an OpenAI key exists but has no credits (`401`/`403`/`429`), the API activates a five-minute cooldown so chat stays fast and falls back cleanly.
+
+### Environment variables (`server/.env`)
+
+| Variable                | Default                             | Purpose                                                            |
+| ----------------------- | ----------------------------------- | ------------------------------------------------------------------ |
+| `PORT`                  | `5001`                              | API port                                                           |
+| `NODE_ENV`              | `development`                       | `production` enables strict CORS, rate limiting, and `requireAuth` |
+| `CLIENT_URL`            | dev localhost/LAN allowed           | Comma-separated allowed browser origins (required in production)   |
+| `OPENAI_API_KEY`        | unset                               | Enables live FinBot replies                                        |
+| `OPENAI_MODEL`          | `gpt-4o-mini`                       | Chat completion model                                              |
+| `NEWS_API_KEY`          | unset                               | Enables live headlines via NewsAPI                                 |
+| `ALPHA_VANTAGE_API_KEY` | unset                               | Enables live market quotes                                         |
+| `RATE_LIMIT_MAX`        | `300`                               | Requests per 15 minutes in production                              |
+| `DB_PATH`               | `server/data/finchatadvisor.sqlite` | SQLite database file; `memory` disables persistence                |
+| `DB_BACKUP_DIR`         | `server/data/backups`               | Destination folder for online SQLite backups                       |
+| `REQUIRE_AUTH`          | `false` (dev) / `true` (prod)       | Force Bearer auth on chat, games, and dashboard                    |
+
+### SQLite migrations and backups
+
+```bash
+npm --prefix server run db:migrate          # apply pending versioned migrations
+npm --prefix server run db:backup           # online backup into server/data/backups/
+# custom paths:
+node server/db/migrate.js /path/to/app.sqlite
+node server/db/backup.js /path/to/app.sqlite /path/to/backup.sqlite
+```
+
+`server/data/` is gitignored. Run migrations before starting a newly deployed API against a persistent disk, and schedule `db:backup` (cron/systemd timer) before any schema change or release.
+
+### Mobile
+
+```bash
+npm run mobile          # Expo Go / Metro
+npm run mobile:ios      # iOS simulator
+npm run mobile:android  # Android emulator
+npm run mobile:web      # Expo web dev server
+npm run mobile:export   # static web bundle in mobile/dist
+```
+
+`mobile/src/lib/api.js` chooses the API base URL from `EXPO_PUBLIC_API_URL`, defaulting to `http://localhost:5001/api` on iOS/web and `http://10.0.2.2:5001/api` on the Android emulator. For a **physical phone** on the same Wi-Fi, run the API on your computer's LAN address and start Metro with:
+
+```bash
+EXPO_PUBLIC_API_URL=http://192.168.1.10:5001/api npm run mobile
+```
+
+Make sure the server's `.env` is not exposing real keys on a shared LAN, and that the phone and computer can reach each other.
+
+**EAS Build preview:** `mobile/eas.json` defines `preview` (internal distribution, Android APK), `preview-simulator` (iOS simulator), and `production` profiles. Replace the placeholder `EXPO_PUBLIC_API_URL` in `mobile/eas.json` with your deployed API URL, authenticate with `npx eas-cli login`, then run:
+
+```bash
+npm --prefix mobile run build:preview           # iOS + Android preview builds
+npm --prefix mobile run build:preview:ios
+npm --prefix mobile run build:preview:android
+npm --prefix mobile run build:production
+```
+
+## API contract
+
+Canonical source: `shared/contract.json` (JSON Schema draft-07 subset) and `shared/validator.js`. `scripts/generate-contract.js` emits browser-safe modules with JSDoc typedefs to `client/src/lib/contract.js` and `mobile/src/lib/contract.js`; `npm run contract:check` fails if those generated files are stale. `server/tests/contract.test.js` exercises all 28 documented endpoints against their request/response schemas.
+
+Base path: `/api` (plus `GET /health`).
+
+| Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth        | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`                                                                                                                                                                                                                                                                                    |
+| Diagnostics | `POST /errors` (client crash reports), `GET /health`                                                                                                                                                                                                                                                                                                              |
+| Chat        | `POST /chat`                                                                                                                                                                                                                                                                                                                                                      |
+| Dashboard   | `POST /dashboard/sample`, `GET /dashboard/summary/:userId`, `GET /dashboard/analytics/:userId`, `POST /dashboard/budget`, `GET /dashboard/budget/:userId`, `POST /dashboard/expenses`, `GET /dashboard/expenses/:userId`, `DELETE /dashboard/expenses/:userId/:expenseId`, `GET/POST /dashboard/goals[/:userId]`, `PATCH/DELETE /dashboard/goals/:userId/:goalId` |
+| Games       | `GET /games/budget-blitz/scenarios`, `POST /games/budget-blitz/start`, `POST /games/budget-blitz/submit`, `GET /games/quiz-quest/questions`, `POST /games/quiz-quest/submit`, `GET /games/leaderboard`, `GET /games/stats/:userId` (alias `/progress/:userId`)                                                                                                    |
+| News        | `GET /news/financial?category=`, `GET /news/market`                                                                                                                                                                                                                                                                                                               |
+
+Key contract rules:
+
+- Authenticated requests send `Authorization: Bearer <token>`; the server ignores path params and `x-user-*` headers for identity. Anonymous dev mode uses `x-user-id` / `x-user-name`.
+- `POST /chat` takes `{ message, context: { previousMessages: [{ role, content }], userProfile: {} } }`. `context` is optional and defaults to empty.
+- Budget Blitz uses **percentage allocations** summing to 100 and a **180-second** timer. The server owns scoring and returns a breakdown and feedback objects `{ type, message }`. A `gameId` from `/start` is required by `/submit` and can only be submitted once.
+- Quiz Quest questions are served **without** `correct` or `explanation`; `/submit` grades answers server-side and returns the full review.
+- News responses include `isLiveData` and `source` so clients can label fallback content honestly.
+
+## Observability
+
+- Every request receives an `X-Request-Id` response header (or echoes a valid incoming `x-request-id`). Logs are structured JSON lines with `timestamp`, `level`, `service`, `requestId`, and event-specific fields. Request bodies and credentials are never logged.
+- Client render errors are reported by both web and mobile `ErrorBoundary` components to `POST /api/errors`, where they appear as structured `client_error` warnings correlated with the request ID.
+- `.github/dependabot.yml` checks npm dependencies in all four packages plus GitHub Actions weekly.
+
+## Testing and quality gate
+
+```bash
+npm test              # 54 server tests + 17 client unit tests
+npm run test:e2e      # committed Playwright suites for web + mobile web (needs Chrome)
+npm run verify        # contract check, Prettier, ESLint, tests, builds, E2E
+npm run format        # Prettier --write .
+npm run contract:generate  # regenerate client + mobile contract modules
+```
+
+`npm run lint` runs server ESLint plus the CRA production build with `CI=true`, so any ESLint warning fails the build. E2E boots an isolated in-memory API on port 5001, serves `client/build` and `mobile/dist`, and checks all major flows (including registration and sign-out on both clients) with zero console errors; set `CHROME_PATH` if Chrome is not on a standard path. CI runs the same checks on every push and pull request via `.github/workflows/ci.yml`. Service-worker caching (production web) covers the app shell only and never caches `/api/`.
+
+## Demos
+
+- `DEMO.md` - web walkthrough
+- `MOBILE_DEMO.md` - Expo mobile walkthrough
+- `docs/TECHNICAL_ASSESSMENT.md` - technical assessment, mentorship plan, and code-quality playbook

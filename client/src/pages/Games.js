@@ -1,243 +1,407 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { 
-  Zap, 
-  Brain, 
-  Trophy, 
-  Clock, 
-  Users, 
-  Star,
+import {
+  AlertTriangle,
   ArrowRight,
+  Brain,
+  CheckCircle2,
+  Clock,
+  Gamepad2,
+  GraduationCap,
+  Layers,
+  Lock,
   Play,
-  Target
+  Star,
+  Target,
+  Trophy,
+  Wallet,
+  Zap,
 } from 'lucide-react';
+import { gamesApi, getDisplayName, getErrorMessage, getUserId } from '../lib/api';
+import { formatPercent, timeAgo } from '../lib/format';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Page,
+  PageHeader,
+  Skeleton,
+  StatCard,
+} from '../components/ui';
+
+const GAME_CARDS = [
+  {
+    id: 'budget-blitz',
+    title: 'Budget Blitz',
+    description:
+      'Get a monthly income and three minutes to allocate it. Balance needs, wants and savings across seven categories to earn the highest score.',
+    icon: Zap,
+    gradient: 'from-amber-500 to-orange-600',
+    to: '/games/budget-blitz',
+    cta: 'Play Budget Blitz',
+    meta: [
+      { icon: Clock, label: '3 minutes' },
+      { icon: Layers, label: '7 categories' },
+      { icon: Target, label: '3 scenarios' },
+    ],
+    highlights: [
+      'Real-world income scenarios',
+      'Instant score breakdown',
+      'Coaching feedback after each round',
+    ],
+  },
+  {
+    id: 'quiz-quest',
+    title: 'Quiz Quest',
+    description:
+      'Answer five questions on budgeting, saving, investing or credit. Every answer comes with a short explanation so you learn as you go.',
+    icon: Brain,
+    gradient: 'from-emerald-500 to-teal-600',
+    to: '/games/quiz-quest',
+    cta: 'Play Quiz Quest',
+    meta: [
+      { icon: Clock, label: '5 questions' },
+      { icon: Layers, label: '3 difficulties' },
+      { icon: Target, label: '4 topics' },
+    ],
+    highlights: [
+      'Beginner to advanced levels',
+      '30 seconds per question',
+      'Explanations for every answer',
+    ],
+  },
+];
+
+const ACHIEVEMENT_ICONS = {
+  trophy: Trophy,
+  wallet: Wallet,
+  school: GraduationCap,
+  'game-controller': Gamepad2,
+  star: Star,
+};
+
+const GAME_LABELS = {
+  'budget-blitz': 'Budget Blitz',
+  'quiz-quest': 'Quiz Quest',
+};
 
 const Games = () => {
-  const games = [
-    {
-      id: 'budget-blitz',
-      title: 'Budget Blitz',
-      description: 'Test your budgeting skills under time pressure! Allocate monthly income across different expense categories.',
-      icon: Zap,
-      color: 'from-blue-500 to-purple-600',
-      difficulty: 'Beginner',
-      duration: '2 min',
-      players: '1,234',
-      features: [
-        'Real-world scenarios',
-        'Time-based challenges',
-        'Instant feedback',
-        'Progressive difficulty'
-      ],
-      link: '/games/budget-blitz'
-    },
-    {
-      id: 'quiz-quest',
-      title: 'Quiz Quest',
-      description: 'Journey through financial literacy with progressive quizzes covering budgeting, investing, and more.',
-      icon: Brain,
-      color: 'from-green-500 to-teal-600',
-      difficulty: 'All Levels',
-      duration: '5 min',
-      players: '2,156',
-      features: [
-        'Multiple difficulty levels',
-        'Comprehensive topics',
-        'Achievement system',
-        'Detailed explanations'
-      ],
-      link: '/games/quiz-quest'
+  const userId = useMemo(() => getUserId(), []);
+  const [stats, setStats] = useState(null);
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [nextStats, board] = await Promise.all([
+        gamesApi.stats(userId),
+        gamesApi.leaderboard({ limit: 8 }),
+      ]);
+      setStats(nextStats);
+      setLeaderboard(board.leaderboard || []);
+      setError(null);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Could not load game data.'));
     }
-  ];
+  }, [userId]);
 
-  const achievements = [
-    { name: 'Budget Master', description: 'Complete 10 Budget Blitz games', icon: Trophy, unlocked: true },
-    { name: 'Quiz Champion', description: 'Score 90%+ on 5 consecutive quizzes', icon: Star, unlocked: true },
-    { name: 'Speed Demon', description: 'Complete Budget Blitz in under 30 seconds', icon: Zap, unlocked: false },
-    { name: 'Knowledge Seeker', description: 'Try all difficulty levels', icon: Brain, unlocked: false }
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      await load();
+      if (!cancelled) setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [load]);
 
-  const leaderboard = [
-    { rank: 1, name: 'FinanceGuru', score: 2847, avatar: '🏆' },
-    { rank: 2, name: 'MoneyMaster', score: 2534, avatar: '🥈' },
-    { rank: 3, name: 'BudgetBeast', score: 2123, avatar: '🥉' },
-    { rank: 4, name: 'You', score: 1856, avatar: '👤' },
-    { rank: 5, name: 'CashFlow', score: 1623, avatar: '💰' }
-  ];
+  const displayName = getDisplayName();
+  const achievements = stats?.achievements || [];
+  const unlockedCount = achievements.filter((achievement) => achievement.unlocked).length;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-12"
+    <Page>
+      <PageHeader
+        eyebrow="Learning games"
+        title="Learn finance through play"
+        description="Practise money decisions in a safe environment. Every round is scored instantly with feedback you can apply to your own budget."
+      />
+
+      {error && (
+        <div
+          className="mb-6 flex flex-col gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:flex-row sm:items-center sm:justify-between"
+          role="alert"
         >
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
-            Learn Finance Through Play
-          </h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Master financial concepts through engaging games and challenges. 
-            Track progress, earn achievements, and compete with others!
-          </p>
-        </motion.div>
-
-        {/* Games Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-          {games.map((game, index) => (
-            <motion.div
-              key={game.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="bg-white rounded-xl shadow-soft overflow-hidden hover:shadow-medium transition-shadow"
-            >
-              <div className={`h-32 bg-gradient-to-r ${game.color} flex items-center justify-center`}>
-                <game.icon className="w-16 h-16 text-white" />
-              </div>
-              
-              <div className="p-6">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-2xl font-bold text-gray-900">{game.title}</h3>
-                  <div className="flex items-center space-x-4 text-sm text-gray-500">
-                    <div className="flex items-center">
-                      <Clock className="w-4 h-4 mr-1" />
-                      {game.duration}
-                    </div>
-                    <div className="flex items-center">
-                      <Users className="w-4 h-4 mr-1" />
-                      {game.players}
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-gray-600 mb-4">{game.description}</p>
-
-                <div className="mb-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-gray-700">Difficulty</span>
-                    <span className={`px-2 py-1 rounded text-xs font-medium ${
-                      game.difficulty === 'Beginner' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-blue-100 text-blue-800'
-                    }`}>
-                      {game.difficulty}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mb-6">
-                  <h4 className="text-sm font-medium text-gray-700 mb-2">Features:</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    {game.features.map((feature, i) => (
-                      <div key={i} className="flex items-center text-sm text-gray-600">
-                        <div className="w-1.5 h-1.5 bg-blue-500 rounded-full mr-2"></div>
-                        {feature}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="inline-flex items-center justify-center w-full px-6 py-3 bg-gray-400 text-white font-semibold rounded-lg cursor-not-allowed">
-                  <Play className="w-5 h-5 mr-2" />
-                  Available on Mobile App
-                </div>
-              </div>
-            </motion.div>
-          ))}
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {error}
+          </span>
+          <Button variant="secondary" size="sm" onClick={load}>
+            Retry
+          </Button>
         </div>
+      )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Achievements */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="bg-white rounded-xl shadow-soft p-6"
-          >
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center">
-              <Trophy className="w-6 h-6 mr-2 text-yellow-500" />
-              Achievements
-            </h2>
-            <div className="space-y-4">
-              {achievements.map((achievement, index) => (
-                <div key={index} className={`flex items-center p-3 rounded-lg ${
-                  achievement.unlocked ? 'bg-yellow-50' : 'bg-gray-50'
-                }`}>
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    achievement.unlocked ? 'bg-yellow-500' : 'bg-gray-300'
-                  }`}>
-                    <achievement.icon className={`w-5 h-5 ${
-                      achievement.unlocked ? 'text-white' : 'text-gray-500'
-                    }`} />
-                  </div>
-                  <div className="ml-4 flex-1">
-                    <h3 className={`font-semibold ${
-                      achievement.unlocked ? 'text-gray-900' : 'text-gray-500'
-                    }`}>
-                      {achievement.name}
-                    </h3>
-                    <p className="text-sm text-gray-600">{achievement.description}</p>
-                  </div>
-                  {achievement.unlocked && (
-                    <div className="text-yellow-500">
-                      <Star className="w-5 h-5 fill-current" />
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </motion.div>
+      {/* Stats */}
+      <div className="mb-8 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {loading ? (
+          [0, 1, 2, 3].map((index) => <Skeleton key={index} className="h-24" />)
+        ) : (
+          <>
+            <StatCard
+              label="Games played"
+              value={stats?.totalGamesPlayed ?? 0}
+              icon={Gamepad2}
+              tone="blue"
+            />
+            <StatCard
+              label="Budget Blitz best"
+              value={stats?.budgetBlitzHighScore ? formatPercent(stats.budgetBlitzHighScore) : '—'}
+              hint="out of 100"
+              icon={Zap}
+              tone="amber"
+            />
+            <StatCard
+              label="Quiz Quest best"
+              value={stats?.quizBestScore ? formatPercent(stats.quizBestScore) : '—'}
+              hint="out of 100"
+              icon={Brain}
+              tone="green"
+            />
+            <StatCard
+              label="Quiz level"
+              value={`Level ${stats?.quizQuestLevel ?? 1}`}
+              hint="Grows with your best score"
+              icon={Star}
+              tone="violet"
+            />
+          </>
+        )}
+      </div>
 
-          {/* Leaderboard */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="bg-white rounded-xl shadow-soft p-6"
-          >
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center">
-              <Target className="w-6 h-6 mr-2 text-blue-500" />
-              Leaderboard
-            </h2>
-            <div className="space-y-3">
-              {leaderboard.map((player, index) => (
-                <div key={index} className={`flex items-center p-3 rounded-lg ${
-                  player.name === 'You' ? 'bg-blue-50 border border-blue-200' : 'bg-gray-50'
-                }`}>
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm mr-3">
-                    {player.rank}
-                  </div>
-                  <div className="text-2xl mr-3">{player.avatar}</div>
-                  <div className="flex-1">
-                    <div className={`font-semibold ${
-                      player.name === 'You' ? 'text-blue-700' : 'text-gray-900'
-                    }`}>
-                      {player.name}
-                    </div>
-                    <div className="text-sm text-gray-600">{player.score} points</div>
-                  </div>
-                  {player.name === 'You' && (
-                    <div className="text-blue-500">
-                      <ArrowRight className="w-5 h-5" />
-                    </div>
-                  )}
+      {/* Game cards */}
+      <div className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {GAME_CARDS.map((game) => (
+          <Card key={game.id} className="flex flex-col overflow-hidden">
+            <div
+              className={`relative flex h-32 items-center justify-between bg-gradient-to-br ${game.gradient} px-6`}
+            >
+              <div>
+                <h2 className="text-2xl font-bold text-white">{game.title}</h2>
+                <div className="mt-2 flex flex-wrap gap-3 text-xs font-medium text-white/90">
+                  {game.meta.map((item) => (
+                    <span key={item.label} className="flex items-center gap-1">
+                      <item.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {item.label}
+                    </span>
+                  ))}
                 </div>
-              ))}
+              </div>
+              <game.icon className="h-16 w-16 text-white/90" aria-hidden="true" />
             </div>
-            <div className="mt-4 text-center">
-              <Link 
-                to="/games/budget-blitz"
-                className="text-blue-600 hover:text-blue-700 font-medium"
-              >
-                Play to improve your ranking →
+            <div className="flex flex-1 flex-col p-6">
+              <p className="text-sm leading-relaxed text-slate-600">{game.description}</p>
+              <ul className="mt-4 space-y-2">
+                {game.highlights.map((highlight) => (
+                  <li key={highlight} className="flex items-center gap-2 text-sm text-slate-700">
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-emerald-500"
+                      aria-hidden="true"
+                    />
+                    {highlight}
+                  </li>
+                ))}
+              </ul>
+              <Link to={game.to} className="mt-6">
+                <Button className="w-full">
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                  {game.cta}
+                </Button>
               </Link>
             </div>
-          </motion.div>
-        </div>
+          </Card>
+        ))}
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Achievements */}
+        <Card className="p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <Trophy className="h-5 w-5 text-amber-500" aria-hidden="true" />
+              Achievements
+            </h2>
+            {!loading && (
+              <Badge tone="amber">
+                {unlockedCount} of {achievements.length} unlocked
+              </Badge>
+            )}
+          </div>
+          {loading ? (
+            <div className="space-y-3">
+              {[0, 1, 2, 3].map((index) => (
+                <Skeleton key={index} className="h-16" />
+              ))}
+            </div>
+          ) : (
+            <ul className="space-y-2.5">
+              {achievements.map((achievement) => {
+                const Icon = ACHIEVEMENT_ICONS[achievement.icon] || Star;
+                return (
+                  <li
+                    key={achievement.id}
+                    className={`flex items-center gap-3 rounded-xl p-3 ${
+                      achievement.unlocked ? 'bg-amber-50' : 'bg-slate-50'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                        achievement.unlocked
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-slate-200 text-slate-400'
+                      }`}
+                    >
+                      {achievement.unlocked ? (
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      ) : (
+                        <Lock className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-sm font-semibold ${achievement.unlocked ? 'text-slate-900' : 'text-slate-500'}`}
+                      >
+                        {achievement.name}
+                      </p>
+                      <p className="text-xs text-slate-500">{achievement.description}</p>
+                    </div>
+                    {achievement.unlocked && <span className="sr-only">Unlocked</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+
+        {/* Leaderboard */}
+        <Card className="p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900">
+              <Target className="h-5 w-5 text-blue-500" aria-hidden="true" />
+              Leaderboard
+            </h2>
+            <Badge tone="slate">Best score per player</Badge>
+          </div>
+
+          {loading ? (
+            <div className="space-y-3">
+              {[0, 1, 2].map((index) => (
+                <Skeleton key={index} className="h-14" />
+              ))}
+            </div>
+          ) : leaderboard.length === 0 ? (
+            <EmptyState
+              icon={Trophy}
+              title="No scores yet"
+              description="Play a round to put your name on the board."
+              action={
+                <Link to="/games/budget-blitz">
+                  <Button size="sm">Play Budget Blitz</Button>
+                </Link>
+              }
+            />
+          ) : (
+            <ol className="space-y-2">
+              {leaderboard.map((entry, index) => {
+                const isMe = entry.userId === displayName;
+                return (
+                  <li
+                    key={`${entry.userId}-${entry.game}`}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${
+                      isMe ? 'border border-blue-200 bg-blue-50' : 'bg-slate-50'
+                    }`}
+                  >
+                    <span
+                      className={`tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                        index === 0
+                          ? 'bg-amber-400 text-white'
+                          : index === 1
+                            ? 'bg-slate-300 text-slate-800'
+                            : index === 2
+                              ? 'bg-orange-300 text-white'
+                              : 'bg-white text-slate-600'
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`truncate text-sm font-semibold ${isMe ? 'text-blue-800' : 'text-slate-900'}`}
+                      >
+                        {entry.userId}
+                        {isMe && (
+                          <span className="ml-1.5 text-xs font-normal text-blue-600">(you)</span>
+                        )}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {GAME_LABELS[entry.game] || entry.game}
+                      </p>
+                    </div>
+                    <span className="tabular text-sm font-bold text-slate-900">
+                      {formatPercent(entry.score)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <p className="mt-4 text-center text-xs text-slate-400">
+            Scores are stored by the demo API in memory and reset when the server restarts.
+          </p>
+        </Card>
+      </div>
+
+      {/* Recent activity */}
+      {!loading && stats?.recentScores?.length > 0 && (
+        <Card className="mt-6 p-5 sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold text-slate-900">Recent rounds</h2>
+          <ul className="divide-y divide-slate-100">
+            {stats.recentScores.map((score, index) => (
+              <li
+                key={`${score.timestamp}-${index}`}
+                className="flex items-center gap-3 py-2.5 text-sm"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                  {score.game === 'budget-blitz' ? (
+                    <Zap className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Brain className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </span>
+                <span className="flex-1 font-medium text-slate-800">
+                  {GAME_LABELS[score.game] || score.game}
+                </span>
+                <span className="text-xs text-slate-400">{timeAgo(score.timestamp)}</span>
+                <span className="tabular w-12 text-right font-semibold text-slate-900">
+                  {formatPercent(score.score)}
+                </span>
+                <Link
+                  to={score.game === 'budget-blitz' ? '/games/budget-blitz' : '/games/quiz-quest'}
+                  className="text-blue-600 hover:text-blue-700"
+                  aria-label={`Play ${GAME_LABELS[score.game] || score.game} again`}
+                >
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </Page>
   );
 };
 
-export default Games; 
+export default Games;
