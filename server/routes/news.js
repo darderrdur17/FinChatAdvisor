@@ -57,6 +57,7 @@ function createNewsRouter({ config, http, now = () => Date.now() }) {
           timestamp: current,
           data: {
             data: result.data,
+            condition: news.describeMarketCondition(result.data),
             isLiveData: result.isLiveData,
             source: result.source,
             lastUpdated: new Date(current).toISOString(),

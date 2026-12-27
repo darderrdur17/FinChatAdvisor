@@ -3,9 +3,9 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const axios = require('axios');
 
 const { loadConfig } = require('./config');
+const { createHttpClient } = require('./lib/httpClient');
 const { createLogger } = require('./lib/logger');
 const { createStore } = require('./store');
 const { createChatRouter } = require('./routes/chat');
@@ -82,7 +82,7 @@ function createChatCompletion(config) {
 function createApp(options = {}) {
   const config = options.config || loadConfig();
   const store = options.store || createStore();
-  const http = options.http || axios;
+  const http = options.http || createHttpClient();
   const clock = options.now || (() => new Date());
   const random = options.random || Math.random;
   const getCompletion =

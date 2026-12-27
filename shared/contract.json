@@ -358,6 +358,16 @@
         "lastUpdated": { "type": "string" }
       }
     },
+    "MarketCondition": {
+      "type": "object",
+      "required": ["label", "tone", "summary"],
+      "properties": {
+        "label": { "type": "string" },
+        "tone": { "type": "string", "enum": ["positive", "negative", "neutral"] },
+        "summary": { "type": "string" },
+        "asOf": { "type": ["string", "null"] }
+      }
+    },
     "BlitzCategoryTarget": {
       "type": "object",
       "required": ["id", "name", "icon", "recommended", "min", "max"],
@@ -794,6 +804,7 @@
       "required": ["data", "isLiveData", "source", "lastUpdated"],
       "properties": {
         "data": { "type": "array", "items": { "$ref": "#/definitions/MarketQuote" } },
+        "condition": { "$ref": "#/definitions/MarketCondition" },
         "isLiveData": { "type": "boolean" },
         "source": { "type": "string" },
         "lastUpdated": { "type": "string" }

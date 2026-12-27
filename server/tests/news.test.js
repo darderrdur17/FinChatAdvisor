@@ -20,8 +20,99 @@ test('news endpoints use sample data and flag it as not live when no keys are co
     const market = await api.request('GET', '/api/news/market');
     assert.equal(market.status, 200);
     assert.equal(market.body.isLiveData, false);
+    assert.equal(market.body.source, 'fallback');
     assert.equal(market.body.data.length, 5);
     assert.equal(typeof market.body.data[0].changePercent, 'number');
+    // Fallback quotes are anchored to a real closing snapshot, never random.
+    assert.deepEqual(
+      market.body.data.map((quote) => quote.price),
+      [740.23, 680.84, 345.67, 292.91, 466.63],
+    );
+    assert.equal(market.body.condition.label, 'Broadly higher');
+    assert.equal(market.body.condition.tone, 'positive');
+    assert.match(market.body.condition.summary, /5 of 5 tracked names rose/);
+  } finally {
+    await api.close();
+  }
+});
+
+test('market uses keyless Yahoo Finance quotes for all five tracked symbols', async () => {
+  const http = {
+    async get(url) {
+      if (url.includes('alphavantage')) {
+        return { data: { Note: 'Thank you for using Alpha Vantage! Call frequency exceeded.' } };
+      }
+      const symbol = url.split('/').pop();
+      const prices = { SPY: [734.44, 740.23], QQQ: [677.26, 680.84] };
+      const [previousClose, price] = prices[symbol] || [100, 101];
+      return {
+        data: {
+          chart: {
+            result: [
+              {
+                meta: {
+                  symbol,
+                  regularMarketPrice: price,
+                  regularMarketVolume: 1234567,
+                  regularMarketTime: 1798135200,
+                  exchangeTimezoneName: 'America/New_York',
+                },
+                indicators: { quote: [{ close: [previousClose, price] }] },
+              },
+            ],
+          },
+        },
+      };
+    },
+  };
+  const api = await startTestServer({
+    http,
+    config: { alphaVantageApiKey: 'test-market' },
+  });
+  try {
+    const market = await api.request('GET', '/api/news/market');
+    assert.equal(market.body.isLiveData, true);
+    assert.equal(market.body.source, 'yahoo');
+    assert.equal(market.body.data.length, 5);
+    assert.equal(market.body.data[0].symbol, 'SPY');
+    assert.equal(market.body.data[0].price, 740.23);
+    assert.equal(market.body.data[0].change, 5.79);
+    assert.equal(market.body.data[0].changePercent, 0.79);
+    assert.equal(market.body.data[0].lastUpdated, '2026-12-24');
+    assert.equal(market.body.condition.asOf, '2026-12-24');
+  } finally {
+    await api.close();
+  }
+});
+
+test('market falls back to Alpha Vantage when Yahoo Finance is unavailable', async () => {
+  const http = {
+    async get(url) {
+      if (url.includes('yahoo')) throw new Error('upstream down');
+      return {
+        data: {
+          'Global Quote': {
+            '01. symbol': 'SPY',
+            '05. price': '450.12',
+            '09. change': '1.25',
+            '10. change percent': '0.28%',
+            '06. volume': '1000',
+            '07. latest trading day': '2026-12-24',
+          },
+        },
+      };
+    },
+  };
+  const api = await startTestServer({
+    http,
+    config: { alphaVantageApiKey: 'test-market' },
+  });
+  try {
+    const market = await api.request('GET', '/api/news/market');
+    assert.equal(market.body.isLiveData, true);
+    assert.equal(market.body.source, 'alphavantage');
+    assert.equal(market.body.data.length, 3);
+    assert.equal(market.body.data[0].price, 450.12);
   } finally {
     await api.close();
   }
@@ -81,7 +172,11 @@ test('news endpoints report live data when upstream succeeds and cache the resul
     assert.equal(market.body.isLiveData, true);
     assert.equal(market.body.data[0].price, 450.12);
     await api.request('GET', '/api/news/market');
-    assert.equal(marketCalls, 3, 'three symbols fetched once, then cached');
+    assert.equal(
+      marketCalls,
+      8,
+      'five Yahoo + three Alpha Vantage calls fetched once, then cached',
+    );
   } finally {
     await api.close();
   }

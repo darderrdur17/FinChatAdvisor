@@ -20,6 +20,26 @@ const IMPACT_META = {
   low: { label: 'Low impact', tone: 'green' },
 };
 
+const shortDate = (value) => {
+  if (!value) return '';
+  const date = new Date(`${String(value).slice(0, 10)}T12:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+const MARKET_SOURCE_LABELS = {
+  yahoo: 'Yahoo Finance',
+  alphavantage: 'Alpha Vantage',
+  fallback: 'Last recorded close',
+};
+
+const CONDITION_TONES = {
+  positive: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  negative: 'border-rose-200 bg-rose-50 text-rose-800',
+  neutral: 'border-blue-200 bg-blue-50 text-blue-800',
+};
+
 function MarketCard({ quote }) {
   const positive = quote.change >= 0;
   return (
@@ -44,7 +64,10 @@ function MarketCard({ quote }) {
         <span className={`tabular font-medium ${positive ? 'text-emerald-600' : 'text-rose-600'}`}>
           {formatCurrency(quote.change, { cents: true, sign: true })}
         </span>
-        <span className="tabular text-slate-400">Vol {formatCompact(quote.volume)}</span>
+        <span className="tabular text-slate-400">
+          {quote.lastUpdated ? `${shortDate(quote.lastUpdated)} · ` : ''}
+          {quote.volume ? `Vol ${formatCompact(quote.volume)}` : ''}
+        </span>
       </div>
     </Card>
   );
@@ -112,7 +135,12 @@ function ArticleCard({ article }) {
 const News = () => {
   const [articles, setArticles] = useState([]);
   const [availableCategories, setAvailableCategories] = useState([]);
-  const [market, setMarket] = useState({ data: [], isLiveData: false });
+  const [market, setMarket] = useState({
+    data: [],
+    isLiveData: false,
+    condition: null,
+    source: '',
+  });
   const [newsLive, setNewsLive] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -141,6 +169,8 @@ const News = () => {
     if (marketResult.status === 'fulfilled') {
       setMarket({
         data: marketResult.value.data || [],
+        condition: marketResult.value.condition || null,
+        source: marketResult.value.source || '',
         isLiveData: Boolean(marketResult.value.isLiveData),
       });
     }
@@ -196,7 +226,7 @@ const News = () => {
           {newsLive ? 'Live headlines' : 'Educational sample headlines'}
         </Badge>
         <Badge tone={market.isLiveData ? 'green' : 'amber'}>
-          {market.isLiveData ? 'Live market quotes' : 'Simulated market quotes'}
+          {market.isLiveData ? 'Live market quotes' : 'Market snapshot'}
         </Badge>
         {lastUpdated && (
           <span className="flex items-center gap-1">
@@ -213,9 +243,18 @@ const News = () => {
             Market overview
           </h2>
           <span className="text-xs text-slate-400">
-            {market.isLiveData ? 'Quotes via Alpha Vantage' : 'Sample quotes for demonstration'}
+            {MARKET_SOURCE_LABELS[market.source] || 'Market data'}
+            {market.condition?.asOf ? ` · ${shortDate(market.condition.asOf)} close` : ''}
           </span>
         </div>
+        {market.condition && (
+          <div
+            className={`mb-4 rounded-xl border px-4 py-3 text-sm ${CONDITION_TONES[market.condition.tone] || CONDITION_TONES.neutral}`}
+          >
+            <span className="font-semibold">{market.condition.label}: </span>
+            {market.condition.summary}
+          </div>
+        )}
         {loading ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((index) => (

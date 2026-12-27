@@ -219,20 +219,54 @@ async function fetchFinancialNews({ apiKey, http, now = Date.now() }) {
   }
 }
 
-function getFallbackMarketData(now = new Date()) {
-  const baseValues = { SPY: 445.5, QQQ: 378.25, AAPL: 185.75, GOOGL: 142.3, MSFT: 378.85 };
-  return Object.entries(baseValues).map(([symbol, basePrice]) => {
-    const changePercent = (Math.random() - 0.5) * 4;
-    const change = basePrice * (changePercent / 100);
-    return {
-      symbol,
-      price: Math.round((basePrice + change) * 100) / 100,
-      change: Math.round(change * 100) / 100,
-      changePercent: Number(changePercent.toFixed(2)),
-      volume: Math.floor(Math.random() * 50000000) + 20000000,
-      lastUpdated: now.toISOString().split('T')[0],
-    };
-  });
+// Deterministic snapshot of the last observed US close (2026-12-24, Yahoo Finance).
+// Used only when both live providers are unreachable, so offline quotes stay
+// anchored to real prices instead of random numbers.
+const MARKET_SNAPSHOT = [
+  {
+    symbol: 'SPY',
+    price: 740.23,
+    change: 5.79,
+    changePercent: 0.79,
+    volume: 27997541,
+    lastUpdated: '2026-12-24',
+  },
+  {
+    symbol: 'QQQ',
+    price: 680.84,
+    change: 3.58,
+    changePercent: 0.53,
+    volume: 18437086,
+    lastUpdated: '2026-12-24',
+  },
+  {
+    symbol: 'AAPL',
+    price: 345.67,
+    change: 3.24,
+    changePercent: 0.95,
+    volume: 12929927,
+    lastUpdated: '2026-12-24',
+  },
+  {
+    symbol: 'GOOGL',
+    price: 292.91,
+    change: 3.49,
+    changePercent: 1.21,
+    volume: 13247148,
+    lastUpdated: '2026-12-24',
+  },
+  {
+    symbol: 'MSFT',
+    price: 466.63,
+    change: 6.42,
+    changePercent: 1.4,
+    volume: 7264202,
+    lastUpdated: '2026-12-24',
+  },
+];
+
+function getFallbackMarketData() {
+  return MARKET_SNAPSHOT.map((quote) => ({ ...quote }));
 }
 
 function parseQuote(payload) {
@@ -254,28 +288,137 @@ function parseQuote(payload) {
   };
 }
 
-async function fetchMarketData({ apiKey, http, symbols = MARKET_SYMBOLS.slice(0, 3) }) {
-  if (!apiKey) {
-    return { data: getFallbackMarketData(), isLiveData: false, source: 'fallback' };
-  }
+/** Parse Yahoo Finance v8 chart payload into the shared MarketQuote shape. */
+function parseYahooQuote(payload) {
+  const result = payload && payload.chart && payload.chart.result && payload.chart.result[0];
+  const meta = result && result.meta;
+  const price = Number(meta && meta.regularMarketPrice);
+  if (!meta || !Number.isFinite(price)) return null;
+
+  const closes = (
+    (result.indicators &&
+      result.indicators.quote &&
+      result.indicators.quote[0] &&
+      result.indicators.quote[0].close) ||
+    []
+  ).filter(Number.isFinite);
+  const previousClose =
+    closes.length >= 2 ? Number(closes[closes.length - 2]) : Number(meta.chartPreviousClose);
+  const hasPreviousClose = Number.isFinite(previousClose) && previousClose > 0;
+  const change = hasPreviousClose
+    ? Number((price - previousClose).toFixed(2))
+    : Number(meta.fulldayChange) || 0;
+  const changePercent = hasPreviousClose
+    ? Number(((change / previousClose) * 100).toFixed(2))
+    : Number(meta.regularMarketChangePercent) || 0;
+  const lastUpdated = meta.regularMarketTime
+    ? new Intl.DateTimeFormat('en-CA', {
+        timeZone: meta.exchangeTimezoneName || 'America/New_York',
+      }).format(new Date(meta.regularMarketTime * 1000))
+    : null;
+
+  return {
+    symbol: meta.symbol,
+    price,
+    change,
+    changePercent,
+    volume: Number(meta.regularMarketVolume) || null,
+    lastUpdated,
+  };
+}
+
+/** Keyless live quote provider covering all five tracked symbols. */
+async function fetchYahooQuotes({ http, symbols = MARKET_SYMBOLS }) {
   const results = await Promise.all(
     symbols.map(async (symbol) => {
       try {
-        const response = await http.get('https://www.alphavantage.co/query', {
-          timeout: 8000,
-          params: { function: 'GLOBAL_QUOTE', symbol, apikey: apiKey },
-        });
-        return parseQuote(response.data);
+        const response = await http.get(
+          `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`,
+          {
+            timeout: 8000,
+            params: { interval: '1d', range: '5d' },
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+          },
+        );
+        return parseYahooQuote(response.data);
       } catch (error) {
         return null;
       }
     }),
   );
-  const quotes = results.filter(Boolean);
-  if (quotes.length === 0) {
-    return { data: getFallbackMarketData(), isLiveData: false, source: 'fallback' };
+  return results.filter(Boolean);
+}
+
+/** Human-readable read of the current session from the actual quotes. */
+function describeMarketCondition(quotes) {
+  if (!Array.isArray(quotes) || quotes.length === 0) return null;
+  const advancers = quotes.filter((quote) => quote.changePercent > 0).length;
+  const decliners = quotes.filter((quote) => quote.changePercent < 0).length;
+  const average = quotes.reduce((total, quote) => total + quote.changePercent, 0) / quotes.length;
+  const sorted = [...quotes].sort((a, b) => b.changePercent - a.changePercent);
+  const leader = sorted[0];
+  const laggard = sorted[sorted.length - 1];
+  const broad = Math.ceil(quotes.length * 0.75);
+  const tone =
+    advancers >= broad && average > 0
+      ? 'positive'
+      : decliners >= broad && average < 0
+        ? 'negative'
+        : 'neutral';
+  const label =
+    tone === 'positive'
+      ? 'Broadly higher'
+      : tone === 'negative'
+        ? 'Broadly lower'
+        : 'Mixed session';
+  const asOf =
+    quotes
+      .map((quote) => quote.lastUpdated)
+      .filter(Boolean)
+      .sort()
+      .at(-1) || null;
+  const pct = (value) => `${value >= 0 ? '+' : ''}${Number(value).toFixed(2)}%`;
+  const parts = [
+    `${advancers} of ${quotes.length} tracked names rose`,
+    `led by ${leader.symbol} (${pct(leader.changePercent)})`,
+  ];
+  if (laggard.symbol !== leader.symbol && laggard.changePercent < 0) {
+    parts.push(`while ${laggard.symbol} lagged (${pct(laggard.changePercent)})`);
   }
-  return { data: quotes, isLiveData: true, source: 'alphavantage' };
+  const summary = `${parts.join(', ')}. Average move ${pct(average)}.${
+    asOf ? ` Last trading day ${asOf}.` : ''
+  }`;
+  return { label, tone, summary, asOf };
+}
+
+/**
+ * Use keyless Yahoo Finance for all five tracked symbols first (no API key or
+ * rate-limit ceiling), then Alpha Vantage when configured, and finally the
+ * deterministic real-price snapshot if both providers are unreachable.
+ */
+async function fetchMarketData({ apiKey, http, symbols = MARKET_SYMBOLS.slice(0, 3) }) {
+  const yahooQuotes = await fetchYahooQuotes({ http });
+  if (yahooQuotes.length > 0) return { data: yahooQuotes, isLiveData: true, source: 'yahoo' };
+
+  if (apiKey) {
+    const results = await Promise.all(
+      symbols.map(async (symbol) => {
+        try {
+          const response = await http.get('https://www.alphavantage.co/query', {
+            timeout: 8000,
+            params: { function: 'GLOBAL_QUOTE', symbol, apikey: apiKey },
+          });
+          return parseQuote(response.data);
+        } catch (error) {
+          return null;
+        }
+      }),
+    );
+    const quotes = results.filter(Boolean);
+    if (quotes.length > 0) return { data: quotes, isLiveData: true, source: 'alphavantage' };
+  }
+
+  return { data: getFallbackMarketData(), isLiveData: false, source: 'fallback' };
 }
 
 module.exports = {
@@ -289,5 +432,8 @@ module.exports = {
   fetchFinancialNews,
   getFallbackMarketData,
   parseQuote,
+  parseYahooQuote,
+  fetchYahooQuotes,
+  describeMarketCondition,
   fetchMarketData,
 };

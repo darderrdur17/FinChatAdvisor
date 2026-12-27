@@ -14,10 +14,11 @@ async function startTestServer(overrides = {}) {
     ALPHA_VANTAGE_API_KEY: '',
   });
   const config = { ...baseConfig, ...(overrides.config || {}) };
+  const offlineHttp = { get: async () => Promise.reject(new Error('offline test')) };
   const app = createApp({
     config,
     store: overrides.store || createStore(),
-    http: overrides.http,
+    http: overrides.http || offlineHttp,
     now: overrides.now,
     random: overrides.random,
     chatCompletion: overrides.chatCompletion ?? null,

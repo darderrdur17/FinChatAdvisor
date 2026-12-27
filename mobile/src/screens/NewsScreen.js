@@ -22,10 +22,20 @@ import {
   styles as ui,
 } from '../components/ui';
 
+const shortDate = (value) => {
+  if (!value) return '';
+  const date = new Date(`${String(value).slice(0, 10)}T12:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
 const NewsScreen = () => {
   const [articles, setArticles] = useState([]);
   const [categories, setCategories] = useState([]);
   const [market, setMarket] = useState([]);
+  const [condition, setCondition] = useState(null);
+  const [marketSource, setMarketSource] = useState('');
   const [isLiveData, setIsLiveData] = useState(false);
   const [marketIsLive, setMarketIsLive] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -48,6 +58,8 @@ const NewsScreen = () => {
         setCategories(serverCategories.length ? serverCategories : ['all']);
         setIsLiveData(Boolean(newsRes.data.isLiveData));
         setMarket(marketRes.data.data || []);
+        setCondition(marketRes.data.condition || null);
+        setMarketSource(marketRes.data.source || '');
         setMarketIsLive(Boolean(marketRes.data.isLiveData));
       } catch (err) {
         setError(getErrorMessage(err, 'Could not load financial news.'));
@@ -67,32 +79,62 @@ const NewsScreen = () => {
     if (url) Linking.openURL(url).catch(() => {});
   };
 
-  const renderMarket = () => (
-    <Card>
-      <View style={styles.rowBetween}>
-        <Text style={styles.cardTitle}>Market Snapshot</Text>
-        <Pill
-          label={marketIsLive ? 'Live quotes' : market.length ? 'Sample quotes' : 'Unavailable'}
-          tone={marketIsLive ? 'success' : 'warning'}
-        />
-      </View>
-      <View style={styles.marketGrid}>
-        {market.map((quote) => {
-          const up = quote.changePercent >= 0;
-          return (
-            <View key={quote.symbol} style={styles.marketCard}>
-              <Text style={styles.marketSymbol}>{quote.symbol}</Text>
-              <Text style={styles.marketPrice}>${Number(quote.price).toFixed(2)}</Text>
-              <Text style={[styles.marketChange, { color: up ? colors.success : colors.danger }]}>
-                {up ? '+' : ''}
-                {Number(quote.changePercent).toFixed(2)}%
+  const renderMarket = () => {
+    const toneColor =
+      condition?.tone === 'positive'
+        ? colors.success
+        : condition?.tone === 'negative'
+          ? colors.danger
+          : colors.primary;
+    const toneIcon =
+      condition?.tone === 'positive'
+        ? 'trending-up-outline'
+        : condition?.tone === 'negative'
+          ? 'trending-down-outline'
+          : 'swap-horizontal-outline';
+
+    return (
+      <Card>
+        <View style={styles.rowBetween}>
+          <Text style={styles.cardTitle}>Market Snapshot</Text>
+          <Pill
+            label={marketIsLive ? 'Live quotes' : market.length ? 'Sample quotes' : 'Unavailable'}
+            tone={marketIsLive ? 'success' : 'warning'}
+          />
+        </View>
+        {condition ? (
+          <View style={[styles.conditionBox, { borderColor: `${toneColor}33` }]}>
+            <View style={styles.conditionHead}>
+              <Ionicons name={toneIcon} size={14} color={toneColor} />
+              <Text style={[styles.conditionLabel, { color: toneColor }]}>
+                {condition.label}
+                {condition.asOf ? ` · ${shortDate(condition.asOf)}` : ''}
               </Text>
             </View>
-          );
-        })}
-      </View>
-    </Card>
-  );
+            <Text style={styles.conditionSummary}>{condition.summary}</Text>
+          </View>
+        ) : null}
+        <View style={styles.marketGrid}>
+          {market.map((quote) => {
+            const up = quote.changePercent >= 0;
+            return (
+              <View key={quote.symbol} style={styles.marketCard}>
+                <Text style={styles.marketSymbol}>{quote.symbol}</Text>
+                <Text style={styles.marketPrice}>${Number(quote.price).toFixed(2)}</Text>
+                <Text style={[styles.marketChange, { color: up ? colors.success : colors.danger }]}>
+                  {up ? '+' : ''}
+                  {Number(quote.changePercent).toFixed(2)}%
+                </Text>
+                {quote.lastUpdated ? (
+                  <Text style={styles.marketDate}>{shortDate(quote.lastUpdated)}</Text>
+                ) : null}
+              </View>
+            );
+          })}
+        </View>
+      </Card>
+    );
+  };
 
   const renderArticle = (article) => (
     <TouchableOpacity
@@ -185,6 +227,9 @@ const NewsScreen = () => {
       )}
 
       <Text style={styles.footerNote}>
+        {marketIsLive && marketSource
+          ? `Quotes via ${marketSource === 'yahoo' ? 'Yahoo Finance' : 'Alpha Vantage'}. `
+          : ''}
         News and market quotes are for learning only and are not investment advice.
       </Text>
     </ScrollView>
@@ -208,6 +253,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardTitle: { fontSize: 15, fontWeight: '800', color: colors.ink },
+  conditionBox: {
+    marginTop: 12,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+  },
+  conditionHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  conditionLabel: { fontSize: 12, fontWeight: '800' },
+  conditionSummary: {
+    fontSize: 11,
+    color: colors.slate,
+    lineHeight: 16,
+    marginTop: 4,
+  },
   marketGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -227,6 +287,7 @@ const styles = StyleSheet.create({
   marketSymbol: { fontSize: 12, fontWeight: '800', color: colors.slate },
   marketPrice: { fontSize: 15, fontWeight: '800', color: colors.ink, marginVertical: 4 },
   marketChange: { fontSize: 11, fontWeight: '700' },
+  marketDate: { fontSize: 10, color: '#94A3B8', marginTop: 2 },
   chipRow: { flexDirection: 'row', gap: 8, paddingVertical: 6, marginBottom: 10 },
   chip: {
     paddingHorizontal: 13,

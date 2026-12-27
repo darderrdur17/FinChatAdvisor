@@ -157,6 +157,14 @@
  */
 
 /**
+ * @typedef {object} MarketCondition
+ * @property {string} label
+ * @property {string} tone
+ * @property {string} summary
+ * @property {string | null} asOf
+ */
+
+/**
  * @typedef {object} BlitzCategoryTarget
  * @property {string} id
  * @property {string} name
@@ -345,6 +353,7 @@
 /**
  * @typedef {object} MarketResponse
  * @property {Array<MarketQuote>} data
+ * @property {MarketCondition} condition
  * @property {boolean} isLiveData
  * @property {string} source
  * @property {string} lastUpdated
@@ -1129,6 +1138,36 @@ export const CONTRACT = {
         },
         "lastUpdated": {
           "type": "string"
+        }
+      }
+    },
+    "MarketCondition": {
+      "type": "object",
+      "required": [
+        "label",
+        "tone",
+        "summary"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "positive",
+            "negative",
+            "neutral"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "asOf": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -1920,6 +1959,9 @@ export const CONTRACT = {
           "items": {
             "$ref": "#/definitions/MarketQuote"
           }
+        },
+        "condition": {
+          "$ref": "#/definitions/MarketCondition"
         },
         "isLiveData": {
           "type": "boolean"
