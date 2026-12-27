@@ -22,7 +22,10 @@ const ROLE_CUES = [
   },
   { key: 'limit', pattern: /limit/gi },
   { key: 'expenses', pattern: /spend|expens|spending|bills|costs|outgoings/gi },
-  { key: 'goal', pattern: /save for|want to save|save up for|to save|goal|target/gi },
+  {
+    key: 'goal',
+    pattern: /save[^.?!]{0,40}\bfor\b|want to save|save up for|to save|goal|target/gi,
+  },
 ];
 
 /** Pick the role whose cue sits closest before a money mention. */
@@ -227,7 +230,7 @@ function parseFacts(rawText, currencyHint = '$') {
     facts.expenses === null &&
     facts.debt === null &&
     facts.amounts.length &&
-    /save for|goal of|target of|want to save|save up for/.test(lower)
+    /save[^.?!]{0,40}\bfor\b|goal of|target of|want to save|save up for/.test(lower)
   ) {
     facts.goal = facts.amounts[0].value;
   }
@@ -700,6 +703,96 @@ function buildMarketReply(marketContext, text) {
   return lines.join('\n');
 }
 
+/**
+ * Amounts used by the arithmetic handler, with an optional currency symbol.
+ * Only the digits are read back out, so the symbol never affects the maths.
+ */
+const ARITHMETIC_NUMBER = String.raw`(?:\$|S\$|€|£)?\s*\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?:\$|S\$|€|£)?\s*\d+(?:\.\d+)?`;
+
+const ARITHMETIC_OPERATORS = [
+  { test: /^\s*(?:\+|plus|added to)\s*$/i, label: 'plus', apply: (a, b) => a + b },
+  { test: /^\s*(?:-|minus|less|subtract(?:ed)?)\s*$/i, label: 'minus', apply: (a, b) => a - b },
+  { test: /^\s*(?:\*|times|multiplied by)\s*$/i, label: 'times', apply: (a, b) => a * b },
+  { test: /^\s*(?:divided by)\s*$/i, label: 'divided by', apply: (a, b) => a / b },
+];
+
+/** Read the numeric value out of a token such as "$1,600.50". */
+function parseArithmeticAmount(token) {
+  const digits = String(token || '')
+    .replace(/,/g, '')
+    .replace(/[^0-9.]/g, '');
+  const value = Number(digits);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** Format a plain number without inventing a currency symbol. */
+function formatPlainNumber(value) {
+  return String(Math.round(value * 100) / 100);
+}
+
+/**
+ * Answer straightforward arithmetic such as "what is 15% of 250" or
+ * "$4,500 minus $1,600". These come up constantly in money conversations and
+ * must never be refused, so they are answered before the out-of-scope check.
+ * @returns {string|null} the reply, or null when the message is not arithmetic
+ */
+function buildArithmeticReply(text) {
+  const cur = detectCurrency(text);
+  // Only show a currency symbol when the question used one.
+  const hasSymbol = /\$|€|£|\bSGD\b|\bUSD\b/i.test(text);
+  const fmt = (value) => (hasSymbol ? formatMoney(value, cur) : formatPlainNumber(value));
+
+  const percentOf = new RegExp(
+    `(${ARITHMETIC_NUMBER})\\s*(?:%|percent)\\s*of\\s*(${ARITHMETIC_NUMBER})`,
+    'i',
+  ).exec(text);
+  if (percentOf) {
+    const percent = parseArithmeticAmount(percentOf[1]);
+    const base = parseArithmeticAmount(percentOf[2]);
+    if (percent !== null && base !== null) {
+      const part = (base * percent) / 100;
+      const rest = base - part;
+      return [
+        `**${percent}% of ${fmt(base)} is ${fmt(part)}.**`,
+        `The remaining ${fmt(rest)} is the other ${(100 - percent).toFixed(percent % 1 ? 2 : 0)}%.`,
+        'Use that split for tips, tax, interest on a balance, or any share of a larger amount.',
+      ].join('\n\n');
+    }
+  }
+
+  const expression = new RegExp(
+    `(${ARITHMETIC_NUMBER})(\\s*(?:\\+|plus|added to|-|minus|less|subtract(?:ed)?|\\*|times|multiplied by|divided by)\\s*)(${ARITHMETIC_NUMBER})`,
+    'i',
+  ).exec(text);
+  if (!expression) return null;
+
+  const operator = ARITHMETIC_OPERATORS.find((candidate) => candidate.test.test(expression[2]));
+  if (!operator) return null;
+
+  const left = parseArithmeticAmount(expression[1]);
+  const right = parseArithmeticAmount(expression[3]);
+  if (left === null || right === null) return null;
+  // A year range such as "2026-2027" is a subtraction in form, not in meaning.
+  if (
+    operator.label === 'minus' &&
+    left >= 1900 &&
+    left <= 2100 &&
+    right >= 1900 &&
+    right <= 2100
+  ) {
+    return null;
+  }
+  if (operator.label === 'divided by' && right === 0) return null;
+
+  const result = operator.apply(left, right);
+  if (!Number.isFinite(result)) return null;
+
+  return [
+    `**${fmt(left)} ${operator.label} ${fmt(right)} is ${fmt(result)}.**`,
+    'Share your income, bills and targets and I can turn that into a budget or savings plan.',
+  ].join('\n\n');
+}
+
 function buildOutOfScopeReply(text) {
   const cleaned = String(text || '')
     .replace(/[?!.,]+$/g, '')
@@ -780,7 +873,20 @@ function generateDynamicResponse(message, context = {}, marketContext = null) {
   }
 
   const concept = findConcept(text);
-  if (concept && !/(how do i|calculate|plan|budget for|my)/i.test(lower)) {
+  // A question that asks for a definition ("what is compound interest", "how
+  // is it calculated") should be answered from the concept dictionary even
+  // though it contains words like "calculate". The concept only steps aside
+  // when the user is asking for their own numbers to be worked out.
+  const definitional =
+    /\b(what (is|are|was|does|do)\b|explain|definition|difference between|how (is|are|does|do) .{0,40}(work|calculated|computed|mean))/i.test(
+      lower,
+    );
+  const personalComputation =
+    /\b(how (do|can|should) i|how much (do|should|can) i|work out|help me|for me|budget for|plan (for|out)|split my|my (income|rent|debt|budget|savings|goal|emergency|credit))/i.test(
+      lower,
+    );
+  const hasOwnFigures = facts.amounts.length > 0 || facts.percents.length > 0;
+  if (concept && (definitional || !personalComputation || !hasOwnFigures)) {
     const parts = [concept.body];
     if (facts.amounts.length || facts.percents.length) {
       parts.push(
@@ -829,6 +935,11 @@ function generateDynamicResponse(message, context = {}, marketContext = null) {
     return `${concept.title}: ${concept.body}\n\n${concept.action}`;
   }
 
+  // Straightforward money arithmetic is answered rather than refused, so it
+  // runs after the intent-specific branches but before the scope check.
+  const arithmetic = buildArithmeticReply(text);
+  if (arithmetic) return arithmetic;
+
   // Out-of-scope detection: questions that do not touch personal finance at all.
   const financeCue =
     /\b(money|cash|budget|save|saving|spend|spending|cost|price|debt|loan|credit|invest|interest|income|salary|rent|mortgage|tax|retirement|fund|expense|bill|financial|finance|worth|afford|dollar)\b|\$|s\$|€|£/i;
@@ -842,6 +953,7 @@ module.exports = {
   CONCEPTS,
   collectFacts,
   generateDynamicResponse,
+  buildArithmeticReply,
   buildOutOfScopeReply,
   formatMoney,
   formatMonths,

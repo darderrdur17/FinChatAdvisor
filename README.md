@@ -132,7 +132,7 @@ Key contract rules:
 ## Testing and quality gate
 
 ```bash
-npm test              # 65 server tests + 17 client unit tests
+npm test              # 68 server tests + 17 client unit tests
 npm run test:e2e      # committed Playwright suites for web + mobile web (needs Chrome)
 npm run audit:ui      # axe-core accessibility + interaction sweep over every route
 npm run verify        # 9 gates: contract, Prettier, ESLint, tests, builds, E2E, a11y

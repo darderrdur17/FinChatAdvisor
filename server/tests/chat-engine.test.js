@@ -81,6 +81,45 @@ test('chat engine explains finance concepts and declines out-of-scope questions 
   assert.match(weather, /rain in Tokyo tomorrow/);
 });
 
+test('chat engine answers definitional questions from the concept dictionary', () => {
+  // "how is it calculated" is a definition request, not a request for the
+  // user's own numbers, so it must not fall through to the investing branch.
+  const compound = generateDynamicResponse('What is compound interest and how is it calculated?');
+  assert.match(compound, /Compound interest\*\* means you earn interest/);
+  assert.match(compound, /earn interest on your previous interest/);
+  assert.doesNotMatch(compound, /diversification/);
+
+  const emergency = generateDynamicResponse('What is an emergency fund?');
+  assert.match(emergency, /unexpected essentials/);
+});
+
+test('chat engine answers money arithmetic instead of refusing it', () => {
+  // No currency symbol in the question, so none is invented in the answer.
+  const percent = generateDynamicResponse('What is 15% of 250?');
+  assert.match(percent, /15% of 250 is 37\.5/);
+
+  const withCurrency = generateDynamicResponse('What is 10% of $4,500?');
+  assert.match(withCurrency, /10% of \$4,500 is \$450/);
+
+  const difference = generateDynamicResponse('What is $4,500 minus $1,600?');
+  assert.match(difference, /\$4,500 minus \$1,600 is \$2,900/);
+
+  const sum = generateDynamicResponse('What is 300 plus 250?');
+  assert.match(sum, /300 plus 250 is 550/);
+
+  // A year range is not a subtraction.
+  const yearRange = generateDynamicResponse('What is 2026-2027?');
+  assert.doesNotMatch(yearRange, /is \$-?1\b/);
+});
+
+test('chat engine computes a savings pace when the goal is stated with a deadline', () => {
+  const reply = generateDynamicResponse(
+    'How much should I save each month for a 5000 emergency fund over 12 months?',
+  );
+  assert.match(reply, /\$5,000 in 1 year/);
+  assert.match(reply, /\$416\.67 a month/);
+});
+
 test('chat engine surfaces live market context when available', () => {
   const marketContext = {
     data: [
