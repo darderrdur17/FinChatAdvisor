@@ -121,7 +121,7 @@ export function SectionTitle({ children, subtitle, style }) {
   );
 }
 
-export function Pill({ label, tone = 'neutral', style }) {
+export function Pill({ label, tone = 'neutral', style, testID }) {
   const toneStyles = {
     neutral: styles.pillNeutral,
     primary: styles.pillPrimary,
@@ -137,7 +137,7 @@ export function Pill({ label, tone = 'neutral', style }) {
     danger: styles.pillTextDanger,
   };
   return (
-    <View style={[styles.pill, toneStyles[tone] || styles.pillNeutral, style]}>
+    <View testID={testID} style={[styles.pill, toneStyles[tone] || styles.pillNeutral, style]}>
       <Text style={[styles.pillText, textTones[tone] || styles.pillTextNeutral]}>{label}</Text>
     </View>
   );

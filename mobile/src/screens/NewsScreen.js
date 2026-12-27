@@ -98,6 +98,7 @@ const NewsScreen = () => {
         <View style={styles.rowBetween}>
           <Text style={styles.cardTitle}>Market Snapshot</Text>
           <Pill
+            testID="news-market-source-pill"
             label={marketIsLive ? 'Live quotes' : market.length ? 'Sample quotes' : 'Unavailable'}
             tone={marketIsLive ? 'success' : 'warning'}
           />
@@ -139,6 +140,7 @@ const NewsScreen = () => {
   const renderArticle = (article) => (
     <TouchableOpacity
       key={article.id}
+      testID="news-article"
       disabled={!article.url}
       accessibilityRole="button"
       onPress={() => openArticle(article.url)}
@@ -183,6 +185,7 @@ const NewsScreen = () => {
       <View style={styles.headerRow}>
         <Text style={styles.pageTitle}>Financial News</Text>
         <Pill
+          testID="news-source-pill"
           label={isLiveData ? 'Live headlines' : 'Educational samples'}
           tone={isLiveData ? 'success' : 'primary'}
         />

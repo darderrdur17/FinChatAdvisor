@@ -92,7 +92,10 @@ const BASE = process.env.E2E_MOBILE_URL || 'http://localhost:3001';
   await step('news', async () => {
     await tab('/News').click();
     await page.waitForSelector('text=Market Snapshot', { timeout: 10000 });
-    await page.waitForSelector('text=Educational samples', { timeout: 10000 });
+    // Assert on stable test IDs rather than the data-source label: the label
+    // flips between live and sample data depending on outbound network access.
+    await page.waitForSelector('[data-testid="news-source-pill"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="news-article"]', { timeout: 10000 });
   });
 
   await step('auth', async () => {
