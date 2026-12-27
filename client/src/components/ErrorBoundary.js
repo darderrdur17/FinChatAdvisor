@@ -24,7 +24,7 @@ class ErrorBoundary extends React.Component {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
         <div className="card w-full max-w-md p-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700">
             <AlertTriangle className="h-6 w-6" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-semibold text-slate-900">Something went wrong</h1>

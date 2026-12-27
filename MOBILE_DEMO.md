@@ -24,7 +24,7 @@ Use the Mac/PC LAN IP shown in your system network settings, and keep the phone 
 
 ## Demo flow
 
-1. **Home**: shows live API status, four feature shortcuts, and an account card. Use **Sign in / Create account** to register or log in; your token, user profile, and anonymous ID are persisted with `expo-secure-store` on native (or `localStorage` on Expo web) and restored on app launch. The header account button opens sign-in or takes you back to Home when signed in, where you can sign out.
+1. **Home**: shows live API status, four feature shortcuts, and an account card. Use **Sign in / Create account** to register or log in; your token, user profile, and anonymous ID are persisted with `expo-secure-store` on native (or `localStorage` on Expo web) and restored on app launch. The header account button opens sign-in or takes you back to Home when signed in, where you can sign out, delete the account, or open the privacy policy.
 2. **FinBot Chat**: ask `How do I create a budget?`. The reply and follow-up chips come from `POST /api/chat`, with an `AI` or `Offline guide` badge on each answer. Use the reset icon to start over.
 3. **Dashboard**: pulls to refresh, loads sample data from the empty state, and offers four tabs (Overview, Budget, Goals, Analytics). Bottom-sheet modals handle budget editing, expense logging, goal creation, and goal contributions. All fields submit to the real API.
 4. **Games**: real stats, achievements, leaderboard, and recent scores. Both games are playable:
@@ -35,5 +35,8 @@ Use the Mac/PC LAN IP shown in your system network settings, and keep the phone 
 ## Notes and limitations
 
 - Anonymous identity is generated once and persisted via `mobile/src/lib/session.js` (`expo-secure-store` on native, `localStorage` on Expo web). When signed in, requests carry `Authorization: Bearer <token>` and the server ignores identity headers/path params.
-- Native iOS/Android binaries are not bundled in this repository. Run with Expo Go or create preview builds with `mobile/eas.json` after configuring an Expo account (`npm --prefix mobile run build:preview`). Replace the placeholder `EXPO_PUBLIC_API_URL` in `eas.json` with your deployed API URL first.
-- Expo web export has been verified end-to-end in headless Chrome with zero console errors, including all five tabs, both games, auth registration and sign-out, and the live API.
+- **Delete account** is on the home screen account card when signed in. It asks for confirmation, then calls `DELETE /api/auth/account`, which removes the account, its budget, expenses, goals, scores and every session. Both the App Store and Google Play require this.
+- **Privacy policy** is on the same card, and mirrors the web page at `/privacy`.
+- Native iOS/Android binaries are not bundled in this repository. Run with Expo Go or create preview builds with `mobile/eas.json` after configuring an Expo account (`npm --prefix mobile run build:preview`). `eas.json` reads `EXPO_PUBLIC_API_URL` from the environment, so export it before building; if it is missing, the app shows a "No server configured" banner instead of failing silently.
+- Accessibility: every control has an accessible name, touch targets are at least 44x44, text meets WCAG AA contrast, and the dashboard and auth tab strips are exposed as `tablist`/`tab`. `npm run audit:ui` sweeps the Expo web build with axe-core and fails on any high-severity finding.
+- Expo web export has been verified end-to-end in headless Chrome with zero console errors, including all five tabs, both games, auth registration, sign-out and account deletion, and the live API.

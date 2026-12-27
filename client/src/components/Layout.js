@@ -16,6 +16,7 @@ import {
 import { authApi, getDisplayName } from '../lib/api';
 import { clearAuthSession, getAuthUser, subscribeAuthChange } from '../lib/session';
 import AuthModal from './AuthModal';
+import { Button, Modal } from './ui';
 
 const NAVIGATION = [
   { name: 'Home', href: '/', icon: Home, end: true },
@@ -68,7 +69,7 @@ function NavList({ onNavigate }) {
               />
             )}
             <item.icon
-              className={`h-5 w-5 ${active ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}`}
+              className={`h-5 w-5 ${active ? 'text-blue-600' : 'text-slate-500 group-hover:text-slate-700'}`}
               aria-hidden="true"
             />
             {item.name}
@@ -79,7 +80,7 @@ function NavList({ onNavigate }) {
   );
 }
 
-function AccountBox({ user, onOpenAuth, onSignOut }) {
+function AccountBox({ user, onOpenAuth, onSignOut, onDeleteAccount }) {
   if (user) {
     return (
       <div className="mb-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -88,14 +89,23 @@ function AccountBox({ user, onOpenAuth, onSignOut }) {
           <span className="truncate text-sm font-semibold text-slate-800">{user.name}</span>
         </div>
         <p className="mt-0.5 truncate text-xs text-slate-500">{user.email}</p>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700"
-        >
-          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          Sign out
-        </button>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            Sign out
+          </button>
+          <button
+            type="button"
+            onClick={onDeleteAccount}
+            className="text-xs font-semibold text-rose-700 underline-offset-2 hover:underline"
+          >
+            Delete account
+          </button>
+        </div>
       </div>
     );
   }
@@ -111,10 +121,15 @@ function AccountBox({ user, onOpenAuth, onSignOut }) {
   );
 }
 
-function SidebarFooter({ user, onOpenAuth, onSignOut }) {
+function SidebarFooter({ user, onOpenAuth, onSignOut, onDeleteAccount }) {
   return (
     <div className="border-t border-slate-100 p-4">
-      <AccountBox user={user} onOpenAuth={onOpenAuth} onSignOut={onSignOut} />
+      <AccountBox
+        user={user}
+        onOpenAuth={onOpenAuth}
+        onSignOut={onSignOut}
+        onDeleteAccount={onDeleteAccount}
+      />
       <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-violet-600 p-4 text-white shadow-glow">
         <div className="mb-1.5 flex items-center gap-2">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -130,7 +145,7 @@ function SidebarFooter({ user, onOpenAuth, onSignOut }) {
           Ask a question
         </Link>
       </div>
-      <p className="mt-3 px-1 text-[11px] leading-relaxed text-slate-400">
+      <p className="mt-3 px-1 text-[11px] leading-relaxed text-slate-500">
         Educational guidance only. Not licensed financial advice.
       </p>
     </div>
@@ -140,9 +155,19 @@ function SidebarFooter({ user, onOpenAuth, onSignOut }) {
 const Layout = ({ children }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [user, setUser] = useState(() => getAuthUser());
   const location = useLocation();
   const displayName = user?.name || getDisplayName();
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   useEffect(() => subscribeAuthChange(() => setUser(getAuthUser())), []);
 
@@ -156,7 +181,31 @@ const Layout = ({ children }) => {
     window.location.reload();
   };
 
-  const footerProps = { user, onOpenAuth: () => setAuthOpen(true), onSignOut: signOut };
+  const deleteAccount = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await authApi.deleteAccount();
+      clearAuthSession();
+      setDeleteOpen(false);
+      window.location.reload();
+    } catch (error) {
+      setDeleteError(
+        error?.response?.data?.message || 'Could not delete your account. Please try again.',
+      );
+      setDeleting(false);
+    }
+  };
+
+  const footerProps = {
+    user,
+    onOpenAuth: () => setAuthOpen(true),
+    onSignOut: signOut,
+    onDeleteAccount: () => {
+      setDeleteError(null);
+      setDeleteOpen(true);
+    },
+  };
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
@@ -176,7 +225,7 @@ const Layout = ({ children }) => {
     <div className="min-h-screen bg-slate-50">
       <a
         href="#main-content"
-        className="sr-only z-[70] rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="absolute left-4 top-4 z-[70] -translate-y-24 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lift transition-transform focus:translate-y-0"
       >
         Skip to content
       </a>
@@ -205,7 +254,7 @@ const Layout = ({ children }) => {
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
               aria-label="Close navigation"
             >
               <X className="h-5 w-5" />
@@ -240,15 +289,11 @@ const Layout = ({ children }) => {
           <button
             type="button"
             onClick={() => setAuthOpen(true)}
-            aria-label="Account"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700"
+            aria-label={`${initials}. Account menu for ${displayName}`}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700"
             title={displayName}
           >
-            {displayName
-              .split(' ')
-              .map((part) => part[0])
-              .join('')
-              .slice(0, 2)}
+            {initials}
           </button>
         </header>
 
@@ -256,13 +301,51 @@ const Layout = ({ children }) => {
           {children}
         </main>
 
-        <footer className="border-t border-slate-200/80 px-6 py-5 text-center text-xs text-slate-400 lg:pb-6">
-          FinChatAdvisor · Financial literacy for everyone · Educational content, not licensed
-          financial advice.
+        <footer className="border-t border-slate-200/80 px-6 py-5 text-center text-xs text-slate-500 lg:pb-6">
+          <p>
+            FinChatAdvisor · Financial literacy for everyone · Educational content, not licensed
+            financial advice.
+          </p>
+          <nav aria-label="Legal" className="mt-2 flex flex-wrap items-center justify-center gap-4">
+            <Link
+              to="/privacy"
+              className="rounded px-2 py-2 font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800"
+            >
+              Privacy policy
+            </Link>
+            <Link
+              to="/chat"
+              className="rounded px-2 py-2 font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800"
+            >
+              FinBot guide
+            </Link>
+          </nav>
         </footer>
       </div>
 
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+
+      <Modal
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete your account?"
+        description="This permanently removes your budget, expenses, goals and game scores. It cannot be undone."
+        size="sm"
+      >
+        {deleteError && (
+          <p role="alert" className="mb-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            {deleteError}
+          </p>
+        )}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+            Cancel
+          </Button>
+          <Button variant="danger" loading={deleting} onClick={deleteAccount}>
+            Delete account
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 };

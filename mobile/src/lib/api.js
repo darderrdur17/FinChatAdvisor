@@ -7,6 +7,10 @@ import { endpoint } from './contract';
  * Expo exposes EXPO_PUBLIC_* variables at build time. On a physical device,
  * point this at your computer's LAN address, e.g.
  * EXPO_PUBLIC_API_URL=http://192.168.1.10:5001/api
+ *
+ * Store builds must set this to the deployed API. If it is missing the app
+ * falls back to a loopback address, which never resolves on a real device,
+ * so we detect that case and surface it instead of failing silently.
  */
 function defaultBaseUrl() {
   if (Platform.OS === 'android') return 'http://10.0.2.2:5001/api';
@@ -17,6 +21,12 @@ export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || defaultBaseUrl()
   /\/+$/,
   '',
 );
+
+const IS_DEV_BUILD = typeof __DEV__ !== 'undefined' ? __DEV__ : true;
+const LOOPBACK_HOST = /localhost|127\.0\.0\.1|10\.0\.2\.2|0\.0\.0\.0|example\.com/i;
+
+/** False when a release build has no reachable API configured. */
+export const API_CONFIGURED = IS_DEV_BUILD || !LOOPBACK_HOST.test(API_BASE_URL);
 
 const displayName = 'Mobile Learner';
 let anonymousUserId = null;
@@ -77,6 +87,7 @@ export const authApi = {
   login: (payload) => api.post('/auth/login', payload).then((res) => res.data),
   me: () => api.get('/auth/me').then((res) => res.data),
   logout: () => api.post('/auth/logout').then((res) => res.data),
+  deleteAccount: () => api.delete('/auth/account').then((res) => res.data),
 };
 
 export const chatApi = {

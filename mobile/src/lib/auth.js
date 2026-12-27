@@ -44,12 +44,23 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  /**
+   * Delete the account on the server and drop the local session.
+   * Both app stores require an in-app account deletion path.
+   */
+  const deleteAccount = useCallback(async () => {
+    await authApi.deleteAccount();
+    await clearAuthSession();
+    setUser(null);
+  }, []);
+
   const value = {
     user,
     ready,
     openAuth: () => setAuthOpen(true),
     closeAuth: () => setAuthOpen(false),
     signOut,
+    deleteAccount,
   };
 
   return (

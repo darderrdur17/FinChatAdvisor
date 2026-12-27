@@ -12,8 +12,8 @@ export const colors = {
   border: '#E2E8F0',
   surface: '#FFFFFF',
   background: '#F8FAFC',
-  success: '#059669',
-  warning: '#D97706',
+  success: '#047857',
+  warning: '#B45309',
   danger: '#DC2626',
   violet: '#7C3AED',
 };
@@ -72,7 +72,7 @@ export const NEWS_CATEGORY_LABELS = {
   education: 'Education',
 };
 
-export const IMPACT_COLORS = { high: '#DC2626', medium: '#D97706', low: '#059669' };
+export const IMPACT_COLORS = { high: '#DC2626', medium: '#B45309', low: '#047857' };
 
 export function formatMoney(value, { decimals = 0, signed = false } = {}) {
   const num = Number(value) || 0;
@@ -213,7 +213,7 @@ export function ProgressBar({ value, color = colors.primary, height = 8, trackCo
 export function EmptyState({ icon = 'information-circle-outline', title, description, action }) {
   return (
     <Card style={styles.emptyState}>
-      <Ionicons name={icon} size={40} color="#94A3B8" />
+      <Ionicons name={icon} size={40} color="#64748B" />
       <Text style={styles.emptyTitle}>{title}</Text>
       {description ? <Text style={styles.emptyDescription}>{description}</Text> : null}
       {action}
@@ -236,7 +236,12 @@ export function ErrorBanner({ message, onRetry }) {
       <Ionicons name="alert-circle" size={20} color={colors.danger} />
       <Text style={styles.errorText}>{message}</Text>
       {onRetry ? (
-        <TouchableOpacity onPress={onRetry} accessibilityRole="button">
+        <TouchableOpacity
+          onPress={onRetry}
+          accessibilityRole="button"
+          accessibilityLabel="Retry"
+          style={styles.errorRetryButton}
+        >
           <Text style={styles.errorRetry}>Retry</Text>
         </TouchableOpacity>
       ) : null}
@@ -316,5 +321,12 @@ export const styles = StyleSheet.create({
     borderColor: '#FECACA',
   },
   errorText: { flex: 1, fontSize: 13, color: '#991B1B', lineHeight: 18 },
+  errorRetryButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
   errorRetry: { fontSize: 13, fontWeight: '700', color: colors.primary },
 });

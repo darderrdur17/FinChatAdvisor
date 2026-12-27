@@ -29,8 +29,8 @@ const WELCOME_MESSAGE = {
 
 const STATUS_META = {
   idle: { dot: 'bg-slate-400', text: 'Ready to help', className: 'text-slate-500' },
-  ai: { dot: 'bg-emerald-500', text: 'AI online', className: 'text-emerald-600' },
-  offline: { dot: 'bg-amber-500', text: 'Offline guide', className: 'text-amber-600' },
+  ai: { dot: 'bg-emerald-500', text: 'AI online', className: 'text-emerald-700' },
+  offline: { dot: 'bg-amber-500', text: 'Offline guide', className: 'text-amber-700' },
 };
 
 const Chat = () => {
@@ -149,7 +149,7 @@ const Chat = () => {
               <button
                 type="button"
                 onClick={resetChat}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Start a new conversation"
                 title="New conversation"
               >
@@ -231,7 +231,7 @@ const Chat = () => {
                               ? 'text-blue-100'
                               : message.isError
                                 ? 'text-rose-500'
-                                : 'text-slate-400'
+                                : 'text-slate-500'
                           }`}
                         >
                           {formatTime(message.timestamp)}
@@ -253,7 +253,7 @@ const Chat = () => {
                                   key={suggestion}
                                   type="button"
                                   onClick={() => sendMessage(suggestion)}
-                                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
                                 >
                                   {suggestion}
                                 </button>
@@ -292,7 +292,7 @@ const Chat = () => {
                   type="button"
                   onClick={() => sendMessage(action)}
                   disabled={isLoading}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {action}
                 </button>
@@ -323,7 +323,7 @@ const Chat = () => {
                 onClick={() => sendMessage()}
                 disabled={!input.trim() || isLoading}
                 aria-label="Send message"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
               >
                 {isLoading ? (
                   <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -333,7 +333,7 @@ const Chat = () => {
               </button>
             </div>
 
-            <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-400">
+            <p className="mt-2.5 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500">
               <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               FinBot gives educational information, not licensed financial advice. Press Enter to
               send, Shift + Enter for a new line.

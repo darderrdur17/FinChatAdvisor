@@ -102,7 +102,6 @@ const GamesScreen = ({ navigation }) => {
         <TouchableOpacity
           key={game.id}
           accessibilityRole="button"
-          accessibilityLabel={game.title}
           onPress={game.onPress}
           style={styles.gameCard}
         >
@@ -131,7 +130,7 @@ const GamesScreen = ({ navigation }) => {
                 <Ionicons
                   name={ACHIEVEMENT_ICONS[achievement.id] || 'trophy-outline'}
                   size={18}
-                  color={achievement.unlocked ? colors.warning : '#94A3B8'}
+                  color={achievement.unlocked ? colors.warning : '#64748B'}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -245,7 +244,7 @@ const styles = StyleSheet.create({
   },
   achievementUnlocked: { backgroundColor: '#FEF3C7' },
   achievementTitle: { fontSize: 13, fontWeight: '700', color: colors.ink },
-  mutedTitle: { color: '#94A3B8' },
+  mutedTitle: { color: colors.muted },
   achievementDescription: { fontSize: 11, color: colors.muted, marginTop: 2 },
   leaderRow: {
     flexDirection: 'row',

@@ -252,7 +252,7 @@ const BudgetBlitz = () => {
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-slate-900">{item.name}</span>
                       {selected && (
-                        <CheckCircle2 className="h-5 w-5 text-amber-600" aria-hidden="true" />
+                        <CheckCircle2 className="h-5 w-5 text-amber-700" aria-hidden="true" />
                       )}
                     </div>
                     <p className="tabular mt-1 text-sm font-medium text-amber-700">
@@ -265,7 +265,7 @@ const BudgetBlitz = () => {
             </div>
 
             <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 A round takes about three minutes. You can finish early at any time.
               </p>
               <Button
@@ -298,7 +298,7 @@ const BudgetBlitz = () => {
             <button
               type="button"
               onClick={() => setPhase('menu')}
-              className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
               aria-label="Leave round and return to scenarios"
             >
               <ArrowLeft className="h-5 w-5" />
@@ -314,7 +314,7 @@ const BudgetBlitz = () => {
           <div className="flex items-center gap-3 sm:gap-5">
             <div
               className={`flex items-center gap-2 rounded-xl px-3.5 py-2 font-mono text-lg font-bold tabular ${
-                lowTime ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-900'
+                lowTime ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-900'
               }`}
               role="timer"
               aria-label={`${timeLeft} seconds remaining`}
@@ -374,7 +374,7 @@ const BudgetBlitz = () => {
               <Card key={category.id} className="p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div>
@@ -409,7 +409,7 @@ const BudgetBlitz = () => {
                     onChange={(event) => updateAllocation(category.id, event.target.value)}
                     className="h-2 w-full cursor-pointer accent-amber-500"
                   />
-                  <div className="mt-1 flex justify-between text-[11px] text-slate-400">
+                  <div className="mt-1 flex justify-between text-[11px] text-slate-500">
                     <span>0%</span>
                     <span>{MAX_SLIDER}%</span>
                   </div>
@@ -491,7 +491,7 @@ const BudgetBlitz = () => {
                     >
                       <Trophy className="h-4 w-4" aria-hidden="true" />
                       <span className="font-semibold">{achievement.name}</span>
-                      <span className="text-amber-600/80">unlocked</span>
+                      <span className="text-amber-700">unlocked</span>
                     </li>
                   ))}
                 </ul>
@@ -519,7 +519,7 @@ const BudgetBlitz = () => {
                       <span className="text-sm font-medium text-slate-900">{item.label}</span>
                       <span className="tabular text-sm text-slate-600">
                         {item.allocated}%{' '}
-                        <span className="text-slate-400">/ ideal {item.recommended}%</span>
+                        <span className="text-slate-500">/ ideal {item.recommended}%</span>
                       </span>
                     </div>
                     <ProgressBar
@@ -574,7 +574,7 @@ const BudgetBlitz = () => {
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Play again
           </Button>
-          <Link to="/games">
+          <Link to="/games" className="inline-flex">
             <Button variant="secondary" size="lg" className="w-full sm:w-auto">
               Back to games
             </Button>
@@ -591,7 +591,7 @@ const BudgetBlitz = () => {
         title="Budget Blitz"
         description="Allocate a monthly income across seven categories before the clock runs out."
         actions={
-          <Link to="/games">
+          <Link to="/games" className="inline-flex">
             <Button variant="secondary">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               All games

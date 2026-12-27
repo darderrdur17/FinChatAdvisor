@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   marketSymbol: { fontSize: 12, fontWeight: '800', color: colors.slate },
   marketPrice: { fontSize: 15, fontWeight: '800', color: colors.ink, marginVertical: 4 },
   marketChange: { fontSize: 11, fontWeight: '700' },
-  marketDate: { fontSize: 10, color: '#94A3B8', marginTop: 2 },
+  marketDate: { fontSize: 10, color: colors.muted, marginTop: 2 },
   chipRow: { flexDirection: 'row', gap: 8, paddingVertical: 6, marginBottom: 10 },
   chip: {
     paddingHorizontal: 13,
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   impactDot: { width: 7, height: 7, borderRadius: 4 },
   sourceText: { fontSize: 11, fontWeight: '700', color: colors.slate, flexShrink: 1 },
-  timeText: { fontSize: 11, color: '#94A3B8' },
+  timeText: { fontSize: 11, color: colors.muted },
   articleTitle: {
     fontSize: 15,
     fontWeight: '800',
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   mutedText: { fontSize: 13, color: colors.muted },
   footerNote: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: colors.muted,
     textAlign: 'center',
     marginTop: 12,
     lineHeight: 16,

@@ -31,7 +31,7 @@ const FEATURES = [
     description: 'Set a budget, log expenses and track goals with live charts and health insights.',
     link: '/dashboard',
     cta: 'Open dashboard',
-    iconClass: 'bg-emerald-50 text-emerald-600',
+    iconClass: 'bg-emerald-50 text-emerald-700',
   },
   {
     icon: Gamepad2,
@@ -48,7 +48,7 @@ const FEATURES = [
       'Follow market headlines and quotes, explained for people building financial literacy.',
     link: '/news',
     cta: 'Read news',
-    iconClass: 'bg-amber-50 text-amber-600',
+    iconClass: 'bg-amber-50 text-amber-700',
   },
 ];
 
@@ -121,13 +121,13 @@ const Home = () => {
               you can build financial confidence by doing, not just reading.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/chat">
+              <Link to="/chat" className="inline-flex">
                 <Button variant="white" size="lg" className="w-full sm:w-auto">
                   Start chatting
                   <MessageCircle className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </Link>
-              <Link to="/games">
+              <Link to="/games" className="inline-flex">
                 <Button
                   size="lg"
                   className="w-full border border-white/25 bg-white/5 text-white hover:bg-white/10 sm:w-auto"
@@ -189,7 +189,7 @@ const Home = () => {
                     key={item.label}
                     className="rounded-2xl border border-white/10 bg-white/[0.07] p-3.5"
                   >
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
                       {item.label}
                     </p>
                     <p className={`tabular mt-1 text-lg font-bold ${item.tone}`}>{item.value}</p>
@@ -340,13 +340,13 @@ const Home = () => {
                 begin.
               </p>
               <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link to="/chat">
+                <Link to="/chat" className="inline-flex">
                   <Button variant="white" size="lg" className="w-full sm:w-auto">
                     Ask FinBot a question
                     <ArrowRight className="h-5 w-5" aria-hidden="true" />
                   </Button>
                 </Link>
-                <Link to="/dashboard">
+                <Link to="/dashboard" className="inline-flex">
                   <Button
                     size="lg"
                     className="w-full border border-white/30 bg-white/10 text-white hover:bg-white/20 sm:w-auto"

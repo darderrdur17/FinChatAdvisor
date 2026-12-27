@@ -14,6 +14,7 @@ const Games = lazy(() => import('./pages/Games'));
 const BudgetBlitz = lazy(() => import('./pages/BudgetBlitz'));
 const QuizQuest = lazy(() => import('./pages/QuizQuest'));
 const News = lazy(() => import('./pages/News'));
+const Privacy = lazy(() => import('./pages/Privacy'));
 
 function NotFound() {
   return (
@@ -21,10 +22,11 @@ function NotFound() {
       <div className="card mx-auto mt-10 max-w-lg">
         <EmptyState
           icon={Compass}
+          titleAs="h1"
           title="Page not found"
           description="The page you were looking for does not exist. Let's get you back on track."
           action={
-            <Link to="/">
+            <Link to="/" className="inline-flex">
               <Button>Back to home</Button>
             </Link>
           }
@@ -62,6 +64,7 @@ function App() {
                   <Route path="/games/budget-blitz" element={<BudgetBlitz />} />
                   <Route path="/games/quiz-quest" element={<QuizQuest />} />
                   <Route path="/news" element={<News />} />
+                  <Route path="/privacy" element={<Privacy />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </Suspense>

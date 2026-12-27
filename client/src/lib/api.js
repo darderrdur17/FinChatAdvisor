@@ -89,6 +89,7 @@ export const authApi = {
   login: (payload) => api.post('/api/auth/login', payload).then((res) => res.data),
   me: () => api.get('/api/auth/me').then((res) => res.data),
   logout: () => api.post('/api/auth/logout').then((res) => res.data),
+  deleteAccount: () => api.delete('/api/auth/account').then((res) => res.data),
 };
 
 export const chatApi = {

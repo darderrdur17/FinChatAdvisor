@@ -71,7 +71,7 @@ const AuthModal = ({ visible, onClose, onAuthenticated }) => {
                 Keep your budget, goals and game progress tied to your account.
               </Text>
 
-              <View style={styles.tabs}>
+              <View style={styles.tabs} role="tablist" accessibilityRole="tablist">
                 {[
                   ['login', 'Sign in'],
                   ['register', 'Create account'],
@@ -80,6 +80,7 @@ const AuthModal = ({ visible, onClose, onAuthenticated }) => {
                     key={value}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: mode === value }}
+                    accessibilityLabel={label}
                     testID={`auth-tab-${value}`}
                     onPress={() => setMode(value)}
                     style={[styles.tab, mode === value && styles.tabActive]}
@@ -105,7 +106,7 @@ const AuthModal = ({ visible, onClose, onAuthenticated }) => {
                     value={name}
                     onChangeText={setName}
                     placeholder="Your name"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor="#64748B"
                     accessibilityLabel="Your name"
                     testID="auth-name"
                     autoComplete="name"
@@ -121,7 +122,7 @@ const AuthModal = ({ visible, onClose, onAuthenticated }) => {
                   value={email}
                   onChangeText={setEmail}
                   placeholder="you@example.com"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor="#64748B"
                   accessibilityLabel="Email"
                   testID="auth-email"
                   keyboardType="email-address"
@@ -139,7 +140,7 @@ const AuthModal = ({ visible, onClose, onAuthenticated }) => {
                   value={password}
                   onChangeText={setPassword}
                   placeholder="Password"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor="#64748B"
                   accessibilityLabel="Password"
                   testID="auth-password"
                   secureTextEntry

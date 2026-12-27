@@ -1,15 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Dimensions,
+  Alert,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { healthApi, getErrorMessage } from '../lib/api';
+import { healthApi, getErrorMessage, API_CONFIGURED } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { colors, Pill, Card, SectionTitle, PrimaryButton, styles as ui } from '../components/ui';
 
 const { width } = Dimensions.get('window');
 
 const HomeScreen = ({ navigation }) => {
-  const { user, openAuth, signOut } = useAuth();
+  const { user, openAuth, signOut, deleteAccount } = useAuth();
   const [apiState, setApiState] = useState({ checked: false, online: false, message: '' });
 
   useEffect(() => {
@@ -76,6 +84,27 @@ const HomeScreen = ({ navigation }) => {
     },
   ];
 
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      'Delete your account?',
+      'This permanently removes your budget, expenses, goals and game scores. It cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteAccount();
+            } catch (error) {
+              Alert.alert('Could not delete your account', getErrorMessage(error));
+            }
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <LinearGradient colors={['#0F172A', '#1E3A8A', '#2563EB']} style={styles.hero}>
@@ -106,6 +135,21 @@ const HomeScreen = ({ navigation }) => {
         ) : null}
       </LinearGradient>
 
+      {!API_CONFIGURED ? (
+        <View style={styles.section}>
+          <Card style={styles.configBanner}>
+            <View style={styles.rowBetween}>
+              <Ionicons name="alert-circle" size={20} color="#B91C1C" />
+              <Text style={styles.configBannerTitle}>No server configured</Text>
+            </View>
+            <Text style={styles.configBannerText}>
+              This build has no API address, so budgets, chat and scores cannot sync. Set
+              EXPO_PUBLIC_API_URL before building.
+            </Text>
+          </Card>
+        </View>
+      ) : null}
+
       <View style={styles.section}>
         <SectionTitle subtitle="Tap a card to jump straight in.">Explore</SectionTitle>
         <View style={styles.featureGrid}>
@@ -113,7 +157,6 @@ const HomeScreen = ({ navigation }) => {
             <TouchableOpacity
               key={feature.screen}
               accessibilityRole="button"
-              accessibilityLabel={feature.title}
               style={styles.featureCard}
               onPress={() => navigation.navigate(feature.screen)}
             >
@@ -164,6 +207,25 @@ const HomeScreen = ({ navigation }) => {
             onPress={user ? signOut : openAuth}
             style={styles.accountButton}
           />
+          {user ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Delete account"
+              accessibilityHint="Permanently removes your account and all saved data"
+              onPress={confirmDeleteAccount}
+              style={styles.deleteAccountButton}
+            >
+              <Text style={styles.deleteAccountText}>Delete account</Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            accessibilityRole="link"
+            accessibilityLabel="Privacy policy"
+            onPress={() => navigation.navigate('Privacy')}
+            style={styles.privacyLink}
+          >
+            <Text style={styles.privacyLinkText}>Privacy policy</Text>
+          </TouchableOpacity>
         </Card>
       </View>
 
@@ -259,6 +321,27 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   accountButton: { marginTop: 2 },
+  configBanner: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  configBannerTitle: { fontSize: 14, fontWeight: '800', color: '#991B1B' },
+  configBannerText: { fontSize: 12, color: '#991B1B', lineHeight: 18 },
+  deleteAccountButton: {
+    alignSelf: 'center',
+    marginTop: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  deleteAccountText: { color: '#B91C1C', fontSize: 13, fontWeight: '700' },
+  privacyLink: {
+    alignSelf: 'center',
+    marginTop: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  privacyLinkText: { color: colors.primary, fontSize: 13, fontWeight: '700' },
   disclaimerCard: { marginBottom: 0 },
   rowBetween: {
     flexDirection: 'row',

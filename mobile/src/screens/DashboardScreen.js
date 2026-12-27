@@ -653,12 +653,13 @@ const DashboardScreen = () => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.tabBar}>
+      <View style={styles.tabBar} role="tablist" accessibilityRole="tablist">
         {TABS.map((tab) => (
           <TouchableOpacity
             key={tab.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: activeTab === tab.id }}
+            accessibilityLabel={`${tab.title} tab`}
             style={[styles.tab, activeTab === tab.id && styles.activeTab]}
             onPress={() => setActiveTab(tab.id)}
           >
@@ -807,7 +808,7 @@ const styles = StyleSheet.create({
   alertText: { flex: 1, fontSize: 12, color: colors.slate, lineHeight: 18 },
   mutedText: { fontSize: 13, color: colors.muted },
   linkText: { fontSize: 13, fontWeight: '700', color: colors.primary },
-  footerNote: { textAlign: 'center', fontSize: 11, color: '#94A3B8', marginTop: 10 },
+  footerNote: { textAlign: 'center', fontSize: 11, color: colors.muted, marginTop: 10 },
   noticeBanner: {
     flexDirection: 'row',
     alignItems: 'center',

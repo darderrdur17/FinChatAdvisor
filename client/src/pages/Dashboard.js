@@ -127,7 +127,7 @@ function GoalCard({ goal, busy, onContribute, onDelete }) {
           type="button"
           onClick={() => onDelete(goal)}
           disabled={busy}
-          className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+          className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
           aria-label={`Delete goal ${goal.name}`}
         >
           <Trash2 className="h-4 w-4" />
@@ -169,7 +169,7 @@ function GoalCard({ goal, busy, onContribute, onDelete }) {
             Amount to add to {goal.name}
           </label>
           <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">
               $
             </span>
             <input
@@ -340,13 +340,13 @@ const Dashboard = () => {
                   Load sample data
                 </Button>
               </div>
-              <p className="mt-4 text-xs text-slate-400">
+              <p className="mt-4 text-xs text-slate-500">
                 No account needed. Data is kept on the server in memory for this demo and resets
                 when the API restarts.
               </p>
             </div>
             <div className="rounded-2xl bg-slate-50 p-5" aria-hidden="true">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 What you will see
               </p>
               <div className="mt-4 space-y-3">
@@ -357,11 +357,11 @@ const Dashboard = () => {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-white p-4 shadow-sm">
                     <p className="text-xs text-slate-500">Spent</p>
-                    <p className="tabular mt-1 text-lg font-bold text-amber-600">$3,285</p>
+                    <p className="tabular mt-1 text-lg font-bold text-amber-700">$3,285</p>
                   </div>
                   <div className="rounded-xl bg-white p-4 shadow-sm">
                     <p className="text-xs text-slate-500">Saved</p>
-                    <p className="tabular mt-1 text-lg font-bold text-emerald-600">34%</p>
+                    <p className="tabular mt-1 text-lg font-bold text-emerald-700">34%</p>
                   </div>
                 </div>
                 <div className="rounded-xl bg-white p-4 shadow-sm">
@@ -589,7 +589,7 @@ const Dashboard = () => {
                         runAction(() => dashboardApi.deleteExpense(expense.id), 'Expense removed')
                       }
                       disabled={busy}
-                      className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      className="rounded-lg p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
                       aria-label={`Delete expense ${expense.description}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -656,7 +656,7 @@ const Dashboard = () => {
           <Card className="p-4">
             <p className="text-xs font-medium text-slate-500">Remaining</p>
             <p
-              className={`tabular mt-1 text-xl font-bold ${totals.remaining < 0 ? 'text-rose-600' : 'text-emerald-600'}`}
+              className={`tabular mt-1 text-xl font-bold ${totals.remaining < 0 ? 'text-rose-700' : 'text-emerald-700'}`}
             >
               {formatCurrency(totals.remaining)}
             </p>
@@ -696,17 +696,17 @@ const Dashboard = () => {
                     </div>
                     <div className="tabular text-sm">
                       <span
-                        className={`font-semibold ${over ? 'text-rose-600' : 'text-slate-900'}`}
+                        className={`font-semibold ${over ? 'text-rose-700' : 'text-slate-900'}`}
                       >
                         {formatCurrency(category.spent)}
                       </span>
-                      <span className="text-slate-400"> / {formatCurrency(category.budgeted)}</span>
+                      <span className="text-slate-500"> / {formatCurrency(category.budgeted)}</span>
                     </div>
                   </div>
                   <ProgressBar value={percent} tone={tone} label={`${meta.label} budget used`} />
                   <div className="mt-1.5 flex justify-between text-xs text-slate-500">
                     <span>{Math.round(percent)}% used</span>
-                    <span className={over ? 'font-medium text-rose-600' : ''}>
+                    <span className={over ? 'font-medium text-rose-700' : ''}>
                       {over
                         ? `${formatCurrency(category.spent - category.budgeted)} over`
                         : `${formatCurrency(Math.max(0, category.budgeted - category.spent))} left`}
@@ -815,7 +815,7 @@ const Dashboard = () => {
               <div className="flex justify-between border-t border-slate-100 pt-3">
                 <dt className="text-slate-500">Net saved</dt>
                 <dd
-                  className={`tabular font-semibold ${totals.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}
+                  className={`tabular font-semibold ${totals.remaining >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}
                 >
                   {formatCurrency(Math.max(0, totals.monthlyIncome - totals.totalSpent))}
                 </dd>
@@ -825,7 +825,7 @@ const Dashboard = () => {
                 <dd className="tabular font-semibold text-blue-600">
                   {savingsRate ? `${savingsRate.rate}%` : '—'}
                   {savingsRate ? (
-                    <span className="ml-1 font-normal text-slate-400">
+                    <span className="ml-1 font-normal text-slate-500">
                       / target {savingsRate.target}%
                     </span>
                   ) : null}
@@ -865,7 +865,7 @@ const Dashboard = () => {
                 {formatCurrency(comparison.currentMonth.amount)}
               </span>
               <span
-                className={`flex items-center gap-1 text-sm font-semibold ${increased ? 'text-rose-600' : 'text-emerald-600'}`}
+                className={`flex items-center gap-1 text-sm font-semibold ${increased ? 'text-rose-700' : 'text-emerald-700'}`}
               >
                 {increased ? (
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -891,7 +891,7 @@ const Dashboard = () => {
               <div className="flex justify-between border-t border-slate-100 pt-2">
                 <span className="text-slate-500">Change</span>
                 <span
-                  className={`tabular font-semibold ${increased ? 'text-rose-600' : 'text-emerald-600'}`}
+                  className={`tabular font-semibold ${increased ? 'text-rose-700' : 'text-emerald-700'}`}
                 >
                   {formatCurrency(comparison.change, { sign: true })}
                 </span>

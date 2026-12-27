@@ -47,7 +47,7 @@ function MarketCard({ quote }) {
       <div className="flex items-start justify-between">
         <span className="text-sm font-bold tracking-wide text-slate-900">{quote.symbol}</span>
         <span
-          className={`flex items-center gap-1 text-xs font-semibold ${positive ? 'text-emerald-600' : 'text-rose-600'}`}
+          className={`flex items-center gap-1 text-xs font-semibold ${positive ? 'text-emerald-700' : 'text-rose-700'}`}
         >
           {positive ? (
             <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -61,10 +61,10 @@ function MarketCard({ quote }) {
         {formatCurrency(quote.price, { cents: true })}
       </p>
       <div className="mt-1 flex items-center justify-between text-xs">
-        <span className={`tabular font-medium ${positive ? 'text-emerald-600' : 'text-rose-600'}`}>
+        <span className={`tabular font-medium ${positive ? 'text-emerald-700' : 'text-rose-700'}`}>
           {formatCurrency(quote.change, { cents: true, sign: true })}
         </span>
-        <span className="tabular text-slate-400">
+        <span className="tabular text-slate-500">
           {quote.lastUpdated ? `${shortDate(quote.lastUpdated)} · ` : ''}
           {quote.volume ? `Vol ${formatCompact(quote.volume)}` : ''}
         </span>
@@ -120,7 +120,7 @@ function ArticleCard({ article }) {
               href={article.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700"
+              className="mt-2 inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-blue-600 hover:text-blue-700"
             >
               Read full article
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -242,7 +242,7 @@ const News = () => {
           <h2 id="market-heading" className="text-lg font-semibold text-slate-900">
             Market overview
           </h2>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-500">
             {MARKET_SOURCE_LABELS[market.source] || 'Market data'}
             {market.condition?.asOf ? ` · ${shortDate(market.condition.asOf)} close` : ''}
           </span>

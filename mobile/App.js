@@ -5,7 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text, View, StyleSheet } from 'react-native';
 
 import { AuthProvider, useAuth } from './src/lib/auth';
 import ErrorBoundary from './src/components/ErrorBoundary';
@@ -16,6 +16,7 @@ import GamesScreen from './src/screens/GamesScreen';
 import NewsScreen from './src/screens/NewsScreen';
 import BudgetBlitzScreen from './src/screens/BudgetBlitzScreen';
 import QuizQuestScreen from './src/screens/QuizQuestScreen';
+import PrivacyScreen from './src/screens/PrivacyScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -37,6 +38,19 @@ const headerOptions = {
   headerTintColor: '#FFFFFF',
   headerTitleStyle: { fontWeight: '700' },
 };
+
+function HomeStack() {
+  return (
+    <Stack.Navigator screenOptions={headerOptions}>
+      <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'FinChatAdvisor' }} />
+      <Stack.Screen
+        name="Privacy"
+        component={PrivacyScreen}
+        options={{ title: 'Privacy policy' }}
+      />
+    </Stack.Navigator>
+  );
+}
 
 function GamesStack() {
   return (
@@ -82,7 +96,9 @@ function HeaderAccountButton({ navigation }) {
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={user ? `Account: ${user.name}` : 'Sign in'}
+      accessibilityLabel={
+        user ? `${initials}. Account for ${user.name}` : 'Sign in or create an account'
+      }
       testID="header-account"
       onPress={() => (user ? navigation.navigate('Home') : openAuth())}
       style={user ? styles.accountAvatar : styles.accountButton}
@@ -111,8 +127,8 @@ function MainTabs() {
     >
       <Tab.Screen
         name="Home"
-        component={HomeScreen}
-        options={{ title: 'FinChatAdvisor', tabBarLabel: 'Home' }}
+        component={HomeStack}
+        options={{ headerShown: false, tabBarLabel: 'Home' }}
       />
       <Tab.Screen
         name="Chat"
@@ -135,24 +151,27 @@ function MainTabs() {
 }
 
 const styles = StyleSheet.create({
+  appRoot: { flex: 1 },
   accountButton: {
     marginRight: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: '#FFFFFF',
   },
-  accountButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  accountButtonText: { color: '#1D4ED8', fontSize: 13, fontWeight: '700' },
   accountAvatar: {
     marginRight: 12,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
-  accountAvatarText: { color: '#1D4ED8', fontSize: 11, fontWeight: '800' },
+  accountAvatarText: { color: '#1D4ED8', fontSize: 12, fontWeight: '800' },
 });
 
 export default function App() {
@@ -166,7 +185,13 @@ export default function App() {
               prefixes: [],
               config: {
                 screens: {
-                  Home: 'Home',
+                  Home: {
+                    path: 'Home',
+                    screens: {
+                      Home: '',
+                      Privacy: 'Privacy',
+                    },
+                  },
                   Chat: 'Chat',
                   Dashboard: 'Dashboard',
                   Games: {
@@ -183,7 +208,9 @@ export default function App() {
             }}
           >
             <StatusBar style="light" backgroundColor="#2563EB" />
-            <MainTabs />
+            <View style={styles.appRoot} role="main">
+              <MainTabs />
+            </View>
           </NavigationContainer>
         </SafeAreaProvider>
       </AuthProvider>

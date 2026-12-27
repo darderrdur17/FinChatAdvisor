@@ -183,7 +183,9 @@ const ChatScreen = () => {
           value={inputText}
           onChangeText={setInputText}
           placeholder="Ask about budgeting, saving, investing..."
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor="#64748B"
+          accessibilityLabel="Message FinBot"
+          accessibilityHint="Type your financial question and send it to FinBot"
           multiline
           maxLength={1000}
           editable={!isLoading}
@@ -241,7 +243,7 @@ const styles = StyleSheet.create({
   statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
   statusText: { fontSize: 14, fontWeight: '700', color: colors.ink },
   statusSub: { fontSize: 11, color: colors.muted, flexShrink: 1 },
-  resetButton: { padding: 6 },
+  resetButton: { padding: 12, marginRight: -6, marginVertical: -6 },
   messagesList: { flex: 1 },
   messagesContainer: { paddingVertical: 16, paddingHorizontal: 12 },
   messageRow: { flexDirection: 'row', alignItems: 'flex-end', marginBottom: 12, gap: 8 },
@@ -271,7 +273,7 @@ const styles = StyleSheet.create({
   },
   timestamp: { fontSize: 10 },
   userTimestamp: { color: 'rgba(255,255,255,0.75)' },
-  aiTimestamp: { color: '#94A3B8' },
+  aiTimestamp: { color: '#64748B' },
   typingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   typingBubble: {
     backgroundColor: colors.surface,

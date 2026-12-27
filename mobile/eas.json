@@ -13,7 +13,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.finchatadvisor.example.com/api"
+        "EXPO_PUBLIC_API_URL": "${EXPO_PUBLIC_API_URL}"
       }
     },
     "preview-simulator": {
@@ -23,6 +23,9 @@
       },
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "${EXPO_PUBLIC_API_URL}"
       }
     },
     "production": {
@@ -32,6 +35,9 @@
       },
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "${EXPO_PUBLIC_API_URL}"
       }
     }
   },

@@ -62,7 +62,7 @@ export default function BudgetForm({ initial, onSubmit, onCancel, busy = false }
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <Field label="Monthly income (after tax)" htmlFor="budget-income" className="flex-1">
           <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-500">
               $
             </span>
             <input
@@ -88,7 +88,7 @@ export default function BudgetForm({ initial, onSubmit, onCancel, busy = false }
         {BUDGET_CATEGORIES.map((key) => (
           <Field key={key} label={CATEGORY_META[key].label} htmlFor={`budget-${key}`}>
             <div className="relative">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-500">
                 $
               </span>
               <input
@@ -117,13 +117,13 @@ export default function BudgetForm({ initial, onSubmit, onCancel, busy = false }
         <div className="mt-1.5 flex items-center justify-between">
           <span className="text-slate-600">Unassigned</span>
           <span
-            className={`tabular font-semibold ${remaining < 0 ? 'text-rose-600' : 'text-emerald-600'}`}
+            className={`tabular font-semibold ${remaining < 0 ? 'text-rose-700' : 'text-emerald-700'}`}
           >
             {formatCurrency(remaining)}
           </span>
         </div>
         {remaining < 0 && (
-          <p className="mt-2 text-xs text-rose-600">
+          <p className="mt-2 text-xs text-rose-700">
             Your budget is {formatCurrency(Math.abs(remaining))} above your income. You can still
             save it, but consider trimming a category.
           </p>

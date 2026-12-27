@@ -215,7 +215,7 @@ const Games = () => {
                   </li>
                 ))}
               </ul>
-              <Link to={game.to} className="mt-6">
+              <Link to={game.to} className="mt-6 inline-flex">
                 <Button className="w-full">
                   <Play className="h-4 w-4" aria-hidden="true" />
                   {game.cta}
@@ -261,7 +261,7 @@ const Games = () => {
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
                         achievement.unlocked
                           ? 'bg-amber-500 text-white'
-                          : 'bg-slate-200 text-slate-400'
+                          : 'bg-slate-200 text-slate-500'
                       }`}
                     >
                       {achievement.unlocked ? (
@@ -308,8 +308,8 @@ const Games = () => {
               title="No scores yet"
               description="Play a round to put your name on the board."
               action={
-                <Link to="/games/budget-blitz">
-                  <Button size="sm">Play Budget Blitz</Button>
+                <Link to="/games/budget-blitz" className="inline-flex">
+                  <Button>Play Budget Blitz</Button>
                 </Link>
               }
             />
@@ -358,7 +358,7 @@ const Games = () => {
               })}
             </ol>
           )}
-          <p className="mt-4 text-center text-xs text-slate-400">
+          <p className="mt-4 text-center text-xs text-slate-500">
             Scores are stored by the demo API in memory and reset when the server restarts.
           </p>
         </Card>
@@ -384,7 +384,7 @@ const Games = () => {
                 <span className="flex-1 font-medium text-slate-800">
                   {GAME_LABELS[score.game] || score.game}
                 </span>
-                <span className="text-xs text-slate-400">{timeAgo(score.timestamp)}</span>
+                <span className="text-xs text-slate-500">{timeAgo(score.timestamp)}</span>
                 <span className="tabular w-12 text-right font-semibold text-slate-900">
                   {formatPercent(score.score)}
                 </span>

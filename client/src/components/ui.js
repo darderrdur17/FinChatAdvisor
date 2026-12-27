@@ -106,10 +106,10 @@ export function ProgressBar({ value, tone = 'blue', className = '', label, size 
 export function StatCard({ label, value, hint, icon: Icon, tone = 'blue', className = '' }) {
   const iconTones = {
     blue: 'bg-blue-50 text-blue-600',
-    green: 'bg-emerald-50 text-emerald-600',
-    amber: 'bg-amber-50 text-amber-600',
+    green: 'bg-emerald-50 text-emerald-700',
+    amber: 'bg-amber-50 text-amber-700',
     violet: 'bg-violet-50 text-violet-600',
-    rose: 'bg-rose-50 text-rose-600',
+    rose: 'bg-rose-50 text-rose-700',
     cyan: 'bg-cyan-50 text-cyan-600',
     slate: 'bg-slate-100 text-slate-600',
   };
@@ -133,7 +133,14 @@ export function StatCard({ label, value, hint, icon: Icon, tone = 'blue', classN
   );
 }
 
-export function EmptyState({ icon: Icon = Inbox, title, description, action, className = '' }) {
+export function EmptyState({
+  icon: Icon = Inbox,
+  title,
+  titleAs: TitleTag = 'h3',
+  description,
+  action,
+  className = '',
+}) {
   return (
     <div
       className={`flex flex-col items-center justify-center px-6 py-12 text-center ${className}`}
@@ -141,7 +148,7 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
         <Icon className="h-6 w-6" aria-hidden="true" />
       </div>
-      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <TitleTag className="text-base font-semibold text-slate-900">{title}</TitleTag>
       {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -216,7 +223,7 @@ export function Modal({ open, onClose, title, description, children, size = 'md'
             type="button"
             onClick={() => onCloseRef.current?.()}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-600"
           >
             <X className="h-5 w-5" />
           </button>

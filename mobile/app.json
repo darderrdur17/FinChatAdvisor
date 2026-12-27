@@ -13,12 +13,13 @@
       "resizeMode": "contain",
       "backgroundColor": "#2563EB"
     },
-    "extra": {
-      "apiUrl": "http://localhost:5001/api"
-    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.finchatadvisor.app"
+      "bundleIdentifier": "com.finchatadvisor.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIViewControllerBasedStatusBarAppearance": true
+      }
     },
     "android": {
       "package": "com.finchatadvisor.app",

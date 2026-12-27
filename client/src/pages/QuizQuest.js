@@ -189,7 +189,7 @@ const QuizQuest = () => {
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-slate-900">{meta.label}</span>
                   {active && (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" />
+                    <CheckCircle2 className="h-5 w-5 text-emerald-700" aria-hidden="true" />
                   )}
                 </div>
                 <p className="mt-1.5 text-sm text-slate-600">{meta.description}</p>
@@ -210,7 +210,7 @@ const QuizQuest = () => {
                 aria-pressed={active}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                   active
-                    ? 'bg-emerald-600 text-white shadow-sm'
+                    ? 'bg-emerald-700 text-white shadow-sm'
                     : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700'
                 }`}
               >
@@ -230,7 +230,7 @@ const QuizQuest = () => {
         )}
 
         <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Questions are graded on the server. Correct answers are revealed with explanations at
             the end.
           </p>
@@ -264,7 +264,7 @@ const QuizQuest = () => {
             </div>
             <span
               className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-sm font-bold tabular ${
-                lowTime ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-700'
+                lowTime ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'
               }`}
               role="timer"
               aria-label={`${timeLeft} seconds remaining`}
@@ -305,7 +305,7 @@ const QuizQuest = () => {
                   >
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
-                        active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'
+                        active ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-500'
                       }`}
                       aria-hidden="true"
                     >
@@ -319,7 +319,7 @@ const QuizQuest = () => {
           </div>
 
           <div className="mt-7 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500">
               No answer is scored as incorrect. Pick the best option you can.
             </p>
             <Button size="lg" disabled={selected === null} onClick={() => answerCurrent(selected)}>
@@ -368,7 +368,7 @@ const QuizQuest = () => {
                     >
                       <Trophy className="h-4 w-4" aria-hidden="true" />
                       <span className="font-semibold">{achievement.name}</span>
-                      <span className="text-amber-600/80">unlocked</span>
+                      <span className="text-amber-700">unlocked</span>
                     </li>
                   ))}
                 </ul>
@@ -421,7 +421,7 @@ const QuizQuest = () => {
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Try again
           </Button>
-          <Link to="/games">
+          <Link to="/games" className="inline-flex">
             <Button variant="secondary" size="lg" className="w-full sm:w-auto">
               Back to games
             </Button>
@@ -438,7 +438,7 @@ const QuizQuest = () => {
         title="Quiz Quest"
         description="Five quick questions with instant feedback and explanations for every answer."
         actions={
-          <Link to="/games">
+          <Link to="/games" className="inline-flex">
             <Button variant="secondary">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               All games

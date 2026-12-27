@@ -64,7 +64,7 @@ export default function ExpenseForm({ onSubmit, onCancel, busy = false }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Amount" htmlFor="expense-amount">
           <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-500">
               $
             </span>
             <input

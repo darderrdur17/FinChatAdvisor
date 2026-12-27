@@ -55,7 +55,9 @@ const checks = [
     cwd: path.join(root, 'mobile'),
     cmd: 'npm',
     args: ['run', 'export:web'],
-    env: { CI: '1' },
+    // The E2E and accessibility suites both run an API on port 5001, so the
+    // bundle has to point at the same address.
+    env: { CI: '1', EXPO_PUBLIC_API_URL: 'http://localhost:5001/api' },
   },
   {
     name: 'e2e: browser suites (web + mobile)',
@@ -63,6 +65,13 @@ const checks = [
     cmd: 'npm',
     args: ['run', 'test:e2e'],
     env: {},
+  },
+  {
+    name: 'a11y: axe-core audit (web, web mobile, mobile)',
+    cwd: root,
+    cmd: 'npm',
+    args: ['run', 'audit:ui'],
+    env: { AUDIT_API_PORT: '5001' },
   },
 ];
 

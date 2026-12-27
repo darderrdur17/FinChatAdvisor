@@ -94,13 +94,13 @@ npm --prefix mobile run build:production
 
 ## API contract
 
-Canonical source: `shared/contract.json` (JSON Schema draft-07 subset) and `shared/validator.js`. `scripts/generate-contract.js` emits browser-safe modules with JSDoc typedefs to `client/src/lib/contract.js` and `mobile/src/lib/contract.js`; `npm run contract:check` fails if those generated files are stale. `server/tests/contract.test.js` exercises all 28 documented endpoints against their request/response schemas.
+Canonical source: `shared/contract.json` (JSON Schema draft-07 subset) and `shared/validator.js`. `scripts/generate-contract.js` emits browser-safe modules with JSDoc typedefs to `client/src/lib/contract.js` and `mobile/src/lib/contract.js`; `npm run contract:check` fails if those generated files are stale. `server/tests/contract.test.js` exercises all 29 documented endpoints against their request/response schemas.
 
 Base path: `/api` (plus `GET /health`).
 
 | Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                         |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth        | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`                                                                                                                                                                                                                                                                                    |
+| Auth        | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`, `DELETE /auth/account`                                                                                                                                                                                                                                                                   |
 | Diagnostics | `POST /errors` (client crash reports), `GET /health`                                                                                                                                                                                                                                                                                                              |
 | Chat        | `POST /chat`                                                                                                                                                                                                                                                                                                                                                      |
 | Dashboard   | `POST /dashboard/sample`, `GET /dashboard/summary/:userId`, `GET /dashboard/analytics/:userId`, `POST /dashboard/budget`, `GET /dashboard/budget/:userId`, `POST /dashboard/expenses`, `GET /dashboard/expenses/:userId`, `DELETE /dashboard/expenses/:userId/:expenseId`, `GET/POST /dashboard/goals[/:userId]`, `PATCH/DELETE /dashboard/goals/:userId/:goalId` |
@@ -110,6 +110,7 @@ Base path: `/api` (plus `GET /health`).
 Key contract rules:
 
 - Authenticated requests send `Authorization: Bearer <token>`; the server ignores path params and `x-user-*` headers for identity. Anonymous dev mode uses `x-user-id` / `x-user-name`.
+- `DELETE /auth/account` permanently removes the signed-in account, its budget, expenses, goals, scores and every active session. The web app exposes it in the sidebar account panel and the mobile app on the home screen, because both app stores require in-app account deletion.
 - `POST /chat` takes `{ message, context: { previousMessages: [{ role, content }], userProfile: {} } }`. `context` is optional and defaults to empty.
 - Budget Blitz uses **percentage allocations** summing to 100 and a **180-second** timer. The server owns scoring and returns a breakdown and feedback objects `{ type, message }`. A `gameId` from `/start` is required by `/submit` and can only be submitted once.
 - Quiz Quest questions are served **without** `correct` or `explanation`; `/submit` grades answers server-side and returns the full review.
@@ -124,17 +125,22 @@ Key contract rules:
 ## Testing and quality gate
 
 ```bash
-npm test              # 54 server tests + 17 client unit tests
+npm test              # 65 server tests + 17 client unit tests
 npm run test:e2e      # committed Playwright suites for web + mobile web (needs Chrome)
-npm run verify        # contract check, Prettier, ESLint, tests, builds, E2E
+npm run audit:ui      # axe-core accessibility + interaction sweep over every route
+npm run verify        # 9 gates: contract, Prettier, ESLint, tests, builds, E2E, a11y
 npm run format        # Prettier --write .
 npm run contract:generate  # regenerate client + mobile contract modules
 ```
 
-`npm run lint` runs server ESLint plus the CRA production build with `CI=true`, so any ESLint warning fails the build. E2E boots an isolated in-memory API on port 5001, serves `client/build` and `mobile/dist`, and checks all major flows (including registration and sign-out on both clients) with zero console errors; set `CHROME_PATH` if Chrome is not on a standard path. CI runs the same checks on every push and pull request via `.github/workflows/ci.yml`. Service-worker caching (production web) covers the app shell only and never caches `/api/`.
+`npm run lint` runs server ESLint plus the CRA production build with `CI=true`, so any ESLint warning fails the build. E2E boots an isolated in-memory API on port 5001, serves `client/build` and `mobile/dist`, and checks all major flows (including registration, sign-out and account deletion on both clients) with zero console errors; set `CHROME_PATH` if Chrome is not on a standard path.
+
+`npm run audit:ui` boots its own API, serves both production bundles and runs axe-core (WCAG 2.1 A/AA plus best practice) over every route of all three surfaces, then checks for console errors, failed requests, unnamed controls, links to unknown routes and undersized touch targets. It writes `docs/ui-audit-report.json` and exits non-zero if anything high severity is found. CI runs the same checks on every push and pull request via `.github/workflows/ci.yml`. Service-worker caching (production web) covers the app shell only and never caches `/api/`.
 
 ## Demos
 
 - `DEMO.md` - web walkthrough
 - `MOBILE_DEMO.md` - Expo mobile walkthrough
+- `docs/AUDIT_REPORT.md` - accessibility, correctness and store-readiness findings with severities
+- `docs/STORE_RELEASE.md` - App Store and Google Play release runbook
 - `docs/TECHNICAL_ASSESSMENT.md` - technical assessment, mentorship plan, and code-quality playbook
