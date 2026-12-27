@@ -260,7 +260,7 @@ test('news: market quotes parse and fall back', async () => {
 
 test('chat: helpers produce useful offline behaviour', () => {
   assert.match(chat.getFallbackResponse('How do I budget?'), /50\/30\/20/);
-  assert.match(chat.getFallbackResponse('something completely unrelated'), /Welcome to FinBot/);
+  assert.match(chat.getFallbackResponse('What is the capital of France?'), /capital of France/);
   assert.deepEqual(chat.analyzeExpenseCategory('I spent $40 on groceries and gas'), [
     'food',
     'transportation',

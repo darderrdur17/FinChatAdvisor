@@ -1,8 +1,11 @@
 /**
- * FinBot chat helpers: prompt, fallback answers, suggestions, and lightweight
- * expense-category detection. The OpenAI call is injected by the route so the
- * endpoint can run in offline mode and be tested with a fake completion.
+ * FinBot chat helpers: system prompt, dynamic offline response engine,
+ * contextual follow-up suggestions, and lightweight expense-category detection.
+ * The OpenAI call is injected by the route so the endpoint can run in offline
+ * mode and be tested with a fake completion.
  */
+
+const { collectFacts, generateDynamicResponse } = require('./chatEngine');
 
 const SYSTEM_PROMPT = `You are FinBot, a friendly personal finance educator inside FinChatAdvisor. You help people of all ages build financial literacy.
 
@@ -11,6 +14,7 @@ Your job:
 - Give concrete, actionable next steps with numbers and percentages when useful
 - Help users categorise spending and set savings goals
 - Encourage responsible habits and long-term thinking
+- Answer using the user's own figures and conversation context whenever available
 
 Rules:
 - Keep answers concise: 2-4 short paragraphs, with bullet points for steps
@@ -18,7 +22,8 @@ Rules:
 - Never recommend specific stocks, crypto or financial products; suggest consulting a licensed advisor for personal investment decisions
 - You are an educational tool, not a licensed financial advisor. Say so if asked for personal advice
 - Use at most one or two emojis, only when they add warmth
-- Ask a clarifying question when the user's situation is unclear`;
+- Ask a clarifying question when the user's situation is unclear
+- If the question is outside personal finance, say so plainly and offer a finance-related alternative instead of inventing an answer`;
 
 const EXPENSE_KEYWORDS = {
   housing: ['rent', 'mortgage', 'landlord', 'housing'],
@@ -68,30 +73,84 @@ function analyzeExpenseCategory(message) {
   return detected;
 }
 
-function generateSuggestions(message) {
+function generateSuggestions(message, context = {}) {
   const lower = String(message || '').toLowerCase();
-  if (lower.includes('budget')) {
+  const facts = collectFacts(message, context);
+
+  if (/\b(stock|market|quote|price|spy|qqq|aapl|googl|msft|headline|news)\b/i.test(lower)) {
     return [
-      'Show me the 50/30/20 rule',
-      'How do I track my expenses?',
-      'How do I build an emergency fund?',
+      'What is the current market condition?',
+      'Explain index funds',
+      'How should I think about market volatility?',
     ];
   }
-  if (lower.includes('save') || lower.includes('emergency')) {
-    return ['Emergency fund tips', 'High-yield savings accounts', 'Automatic savings strategies'];
+  if (
+    /\b(apr|apy|compound|inflation|net worth|utilization|index fund|etf|401\(k\)|roth)\b/i.test(
+      lower,
+    )
+  ) {
+    return [
+      'How does compound interest work?',
+      'Explain APR vs APY',
+      'What is credit utilization?',
+    ];
   }
-  if (lower.includes('debt') || lower.includes('credit')) {
+  if (/\b(budget|split|allocate|50\/30|50-30)\b/i.test(lower)) {
+    return facts.income
+      ? [
+          'How do I build an emergency fund?',
+          'Is my rent too high?',
+          'Where can I cut monthly spending?',
+        ]
+      : [
+          'Show me the 50/30/20 rule',
+          'How do I track my expenses?',
+          'How do I build an emergency fund?',
+        ];
+  }
+  if (/\b(save|saving|savings|emergency|goal|target)\b/i.test(lower)) {
+    return [
+      'How long will it take at this pace?',
+      'How much should my emergency fund be?',
+      'Automatic savings strategies',
+    ];
+  }
+  if (/\b(debt|owe|loan|payoff|avalanche|snowball|credit card)\b/i.test(lower)) {
     return [
       'Debt snowball vs avalanche',
       'How to improve my credit score',
-      'Credit card best practices',
+      'How is credit utilization calculated?',
     ];
   }
-  if (lower.includes('invest') || lower.includes('stock')) {
+  if (/\b(credit score|credit utilization|report)\b/i.test(lower)) {
+    return [
+      'How to improve my credit score',
+      'Credit card best practices',
+      'What is a debt-to-income ratio?',
+    ];
+  }
+  if (/\b(invest\w*|stock\w*|retirement|portfolio)\b/i.test(lower)) {
     return [
       'Beginner investment guide',
       'What are index funds?',
       'How does compound interest work?',
+    ];
+  }
+  if (/\b(need or want|categor|expense)\b/i.test(lower)) {
+    return [
+      'How do I track my expenses?',
+      'Create a budget plan',
+      'Where can I cut monthly spending?',
+    ];
+  }
+
+  const financeCue =
+    /\b(money|cash|budget|save|saving|spend|spending|cost|price|debt|loan|credit|invest|interest|income|salary|rent|mortgage|tax|retirement|fund|expense|bill|financial|finance|worth|afford|dollar|\$|s\$|€|£)\b/i;
+  if (!financeCue.test(lower) && lower.trim().length > 0) {
+    return [
+      'Help me create a budget',
+      'How do I build an emergency fund?',
+      'Explain compound interest',
     ];
   }
   return [
@@ -102,97 +161,46 @@ function generateSuggestions(message) {
   ];
 }
 
-const FALLBACK_RULES = [
-  {
-    keywords: ['budget'],
-    reply:
-      '**Budget Planning Made Simple**\n\n' +
-      'The 50/30/20 rule is a great starting point:\n' +
-      '- **50%** for needs: rent, utilities, groceries\n' +
-      '- **30%** for wants: entertainment, dining out\n' +
-      '- **20%** for savings and debt repayment\n\n' +
-      'Track your spending for one month to see where your money actually goes, then adjust one category at a time.',
-  },
-  {
-    keywords: ['save', 'saving', 'emergency fund'],
-    reply:
-      '**Smart Saving Strategies**\n\n' +
-      '- **Start small**: aim for a first $1,000 emergency fund\n' +
-      '- **Automate**: set up a transfer to savings on payday\n' +
-      '- **Build up**: work toward 3 to 6 months of essential expenses\n' +
-      '- **Earn more**: keep it in a high-yield savings account\n\n' +
-      'Even $25 a week adds up to $1,300 a year before any interest.',
-  },
-  {
-    keywords: ['debt', 'credit'],
-    reply:
-      '**Debt and Credit Basics**\n\n' +
-      '- **Avalanche**: pay minimums on all debts, then extra on the highest interest rate\n' +
-      '- **Snowball**: pay minimums on all debts, then extra on the smallest balance for momentum\n\n' +
-      '**Credit score tips**\n' +
-      '- Pay every bill on time, since payment history is the biggest factor\n' +
-      '- Keep credit utilization below 30%\n' +
-      '- Keep older accounts open',
-  },
-  {
-    keywords: ['invest', 'stock', 'compound'],
-    reply:
-      '**Beginner Investing Guide**\n\n' +
-      '- **Index funds**: diversified and low cost\n' +
-      '- **Dollar-cost averaging**: invest a fixed amount on a regular schedule\n' +
-      '- **Time horizon**: think in 5+ years and expect ups and downs\n\n' +
-      'Only invest money you will not need soon. For personal investment decisions, talk to a licensed financial advisor.',
-  },
-  {
-    keywords: ['track', 'expense', 'spending'],
-    reply:
-      '**Expense Tracking Made Easy**\n\n' +
-      '- **Apps**: use FinChatAdvisor Dashboard or a budgeting app you will actually open\n' +
-      '- **Spreadsheets**: simple and fully customisable\n' +
-      '- **Envelope method**: cash limits for each category\n\n' +
-      'Start by tracking housing, food, transportation, utilities, entertainment, savings and miscellaneous.',
-  },
-  {
-    keywords: ['goal', 'plan'],
-    reply:
-      '**Set Goals That Stick**\n\n' +
-      'Use the SMART framework:\n' +
-      '- **Specific**: "Save $5,000 for a vacation"\n' +
-      '- **Measurable**: check progress every month\n' +
-      '- **Achievable**: realistic for your income\n' +
-      '- **Relevant**: aligned with your priorities\n' +
-      '- **Time-bound**: pick a target date\n\n' +
-      'Break big goals into monthly milestones and add them in the Dashboard.',
-  },
-];
-
-const WELCOME_REPLY =
-  '**Welcome to FinBot**\n\nI can help with:\n' +
-  '- Budgeting and expense tracking\n' +
-  '- Saving strategies and emergency funds\n' +
-  '- Debt management and credit basics\n' +
-  '- Investing concepts and financial goals\n\n' +
-  'Try asking "How do I create a budget?" or "How does compound interest work?"';
-
-function getFallbackResponse(message) {
-  const lower = String(message || '').toLowerCase();
-  const match = FALLBACK_RULES.find((rule) =>
-    rule.keywords.some((keyword) => lower.includes(keyword)),
-  );
-  return match ? match.reply : WELCOME_REPLY;
+/** Delegate to the context-aware response engine (no static keyword templates). */
+function getFallbackResponse(message, context = {}, marketContext = null) {
+  return generateDynamicResponse(message, context, marketContext);
 }
 
-function buildMessages({ message, context }) {
+function buildMessages({ message, context, marketContext }) {
   const previous = context?.previousMessages || [];
   const messages = [
     { role: 'system', content: SYSTEM_PROMPT },
     ...previous.slice(-8).map(({ role, content }) => ({ role, content })),
     { role: 'user', content: message },
   ];
+  const contextMessages = [];
   const profile = context?.userProfile;
   if (profile && Object.keys(profile).length > 0) {
-    messages.splice(1, 0, { role: 'system', content: `User context: ${JSON.stringify(profile)}` });
+    contextMessages.push({ role: 'system', content: `User context: ${JSON.stringify(profile)}` });
   }
+  if (marketContext) {
+    contextMessages.push({
+      role: 'system',
+      content: `Current market context (educational reference, do not present as advice): ${JSON.stringify(
+        {
+          quotes: (marketContext.data || []).map(
+            ({ symbol, price, changePercent, lastUpdated }) => ({
+              symbol,
+              price,
+              changePercent,
+              lastUpdated,
+            }),
+          ),
+          condition: marketContext.condition,
+          headlines: (marketContext.articles || []).slice(0, 3).map(({ title, source }) => ({
+            title,
+            source,
+          })),
+        },
+      )}`,
+    });
+  }
+  messages.splice(1, 0, ...contextMessages);
   return messages;
 }
 

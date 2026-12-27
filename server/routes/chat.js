@@ -1,6 +1,6 @@
 const express = require('express');
 const Joi = require('joi');
-const { asyncHandler, validate, HttpError } = require('../lib/http');
+const { asyncHandler, validate } = require('../lib/http');
 const {
   buildMessages,
   getFallbackResponse,
@@ -9,6 +9,7 @@ const {
 } = require('../services/chat');
 
 const DISCLAIMER = 'Educational content only. FinBot is not a licensed financial advisor.';
+const MARKET_QUESTION = /\b(market|quote|price|spy|qqq|aapl|googl|msft|headline|news)\b/i;
 
 const chatSchema = Joi.object({
   message: Joi.string().trim().min(1).max(1000).required(),
@@ -32,22 +33,34 @@ const chatSchema = Joi.object({
 });
 
 /**
- * @param {{ getCompletion?: (messages: object[]) => Promise<string> }} deps
+ * @param {{
+ *   getCompletion?: (messages: object[]) => Promise<string>,
+ *   getMarketContext?: () => Promise<object>
+ * }} deps
  *        getCompletion resolves to the assistant reply, or null when AI is
  *        not configured. Errors are caught and turned into offline fallbacks.
  */
-function createChatRouter({ getCompletion } = {}) {
+function createChatRouter({ getCompletion, getMarketContext } = {}) {
   const router = express.Router();
 
   router.post(
     '/',
     asyncHandler(async (req, res) => {
       const { message, context } = validate(chatSchema, req.body);
-      let reply = null;
+      let marketContext = null;
 
+      if (getMarketContext && MARKET_QUESTION.test(message)) {
+        try {
+          marketContext = await getMarketContext();
+        } catch (error) {
+          req.log?.warn('chat_market_context_failed', { error });
+        }
+      }
+
+      let reply = null;
       if (getCompletion) {
         try {
-          reply = await getCompletion(buildMessages({ message, context }));
+          reply = await getCompletion(buildMessages({ message, context, marketContext }));
         } catch (error) {
           req.log?.warn('chat_completion_failed', { error, fallback: 'offline' });
           reply = null;
@@ -56,8 +69,8 @@ function createChatRouter({ getCompletion } = {}) {
 
       const isAIResponse = Boolean(reply);
       res.json({
-        response: isAIResponse ? reply : getFallbackResponse(message),
-        suggestions: generateSuggestions(message),
+        response: isAIResponse ? reply : getFallbackResponse(message, context, marketContext),
+        suggestions: generateSuggestions(message, context),
         expenseCategories: analyzeExpenseCategory(message),
         timestamp: new Date().toISOString(),
         isAIResponse,
@@ -69,4 +82,4 @@ function createChatRouter({ getCompletion } = {}) {
   return router;
 }
 
-module.exports = { createChatRouter, chatSchema, DISCLAIMER, HttpError };
+module.exports = { createChatRouter, chatSchema, DISCLAIMER };
