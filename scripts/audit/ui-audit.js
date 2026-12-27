@@ -16,6 +16,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright-core');
 const axe = require('axe-core');
+const { assertBundleApiPort } = require('../lib/bundle-api');
 
 const root = path.resolve(__dirname, '..', '..');
 const API_PORT = Number(process.env.AUDIT_API_PORT || 5001);
@@ -311,6 +312,14 @@ async function main() {
   const dist = path.join(root, 'mobile', 'dist');
   if (!fs.existsSync(dist)) {
     console.error('mobile/dist not found. Run `npm run mobile:export` first.');
+    process.exit(1);
+  }
+  // The mobile bundle has the API URL baked in. If it does not match the port
+  // this harness boots, the audit would measure screens wired to no server.
+  try {
+    assertBundleApiPort(dist, API_PORT);
+  } catch (error) {
+    console.error(error.message);
     process.exit(1);
   }
   startServer('mobile-static', [

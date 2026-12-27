@@ -7,6 +7,15 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
+
+// One port drives the whole gate: the E2E suite, the accessibility audit and
+// the API URL baked into the mobile bundle must all agree, otherwise the
+// mobile screens talk to a different server than the suites expect.
+// Override it to run the gate while a dev server holds the default port:
+//   VERIFY_API_PORT=5021 npm run verify
+const API_PORT = String(process.env.VERIFY_API_PORT || '5001');
+const API_URL = `http://localhost:${API_PORT}`;
+
 const checks = [
   {
     name: 'contract: generated client modules up to date',
@@ -55,23 +64,23 @@ const checks = [
     cwd: path.join(root, 'mobile'),
     cmd: 'npm',
     args: ['run', 'export:web'],
-    // The E2E and accessibility suites both run an API on port 5001, so the
+    // The E2E and accessibility suites both run an API on API_PORT, so the
     // bundle has to point at the same address.
-    env: { CI: '1', EXPO_PUBLIC_API_URL: 'http://localhost:5001/api' },
+    env: { CI: '1', EXPO_PUBLIC_API_URL: `${API_URL}/api` },
   },
   {
     name: 'e2e: browser suites (web + mobile)',
     cwd: root,
     cmd: 'npm',
     args: ['run', 'test:e2e'],
-    env: {},
+    env: { E2E_API_PORT: API_PORT },
   },
   {
     name: 'a11y: axe-core audit (web, web mobile, mobile)',
     cwd: root,
     cmd: 'npm',
     args: ['run', 'audit:ui'],
-    env: { AUDIT_API_PORT: '5001' },
+    env: { AUDIT_API_PORT: API_PORT },
   },
 ];
 

@@ -8,6 +8,10 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      # Single source of truth for the API port used by the mobile bundle, the
+      # E2E suite and the accessibility audit. Keep all three in sync.
+      VERIFY_API_PORT: '5001'
     steps:
       - uses: actions/checkout@v4
 
@@ -49,7 +53,7 @@ jobs:
       - name: Expo web bundle
         run: CI=1 npm run mobile:export
         env:
-          EXPO_PUBLIC_API_URL: 'http://localhost:5001/api'
+          EXPO_PUBLIC_API_URL: 'http://localhost:${{ env.VERIFY_API_PORT }}/api'
 
       - name: Expo Doctor (mobile project health)
         working-directory: mobile
@@ -57,8 +61,10 @@ jobs:
 
       - name: E2E browser suites
         run: npm run test:e2e
+        env:
+          E2E_API_PORT: ${{ env.VERIFY_API_PORT }}
 
       - name: Accessibility audit (axe-core)
         run: npm run audit:ui
         env:
-          AUDIT_API_PORT: '5001'
+          AUDIT_API_PORT: ${{ env.VERIFY_API_PORT }}

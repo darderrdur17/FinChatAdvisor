@@ -16,6 +16,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..', '..');
+const { assertBundleApiPort } = require('../lib/bundle-api');
 const API_PORT = Number(process.env.E2E_API_PORT || 5001);
 const API_URL = `http://localhost:${API_PORT}`;
 
@@ -107,6 +108,11 @@ process.on('SIGTERM', async () => {
       throw new Error(`${required} missing. Run "npm run verify" first to build both bundles.`);
     }
   }
+
+  // The mobile bundle has the API URL baked in. If it does not match the port
+  // this harness boots, the mobile suite would test a client wired to the
+  // wrong server.
+  assertBundleApiPort(path.join(root, 'mobile', 'dist'), API_PORT);
 
   if (!(await listenAvailable(API_PORT))) {
     throw new Error(
