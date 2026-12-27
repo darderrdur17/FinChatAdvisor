@@ -300,6 +300,11 @@
  */
 
 /**
+ * @typedef {object} DeleteAccountResponse
+ * @property {boolean} deleted
+ */
+
+/**
  * @typedef {object} ClientErrorResponse
  * @property {boolean} received
  */
@@ -1397,6 +1402,10 @@ export const CONTRACT = {
       "auth": true,
       "response": "LogoutResponse"
     },
+    "DELETE /api/auth/account": {
+      "auth": true,
+      "response": "DeleteAccountResponse"
+    },
     "POST /api/errors": {
       "auth": false,
       "request": "ClientErrorRequest",
@@ -1768,6 +1777,17 @@ export const CONTRACT = {
       ],
       "properties": {
         "loggedOut": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DeleteAccountResponse": {
+      "type": "object",
+      "required": [
+        "deleted"
+      ],
+      "properties": {
+        "deleted": {
           "type": "boolean"
         }
       }

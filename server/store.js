@@ -95,6 +95,13 @@ function createStoreForConfig(config = {}) {
   try {
     return { store: createSqliteStore(config.dbPath), persistent: true };
   } catch (error) {
+    // Falling back to an in-memory store in production would silently discard
+    // every user's data on restart, so refuse to start instead.
+    if (config.isProduction) {
+      throw new Error(
+        `SQLite persistence is required in production but failed for "${config.dbPath}": ${error.message}`,
+      );
+    }
     console.warn(`SQLite unavailable (${error.message}); falling back to in-memory store.`);
     return { store: createStore(), persistent: false };
   }

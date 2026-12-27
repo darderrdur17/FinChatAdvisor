@@ -42,6 +42,8 @@ function createSession(store, user, now = () => new Date()) {
   const createdAt = now();
   store.authSessions.set(hashToken(token), {
     userId: user.id,
+    // Storing the lookup key lets attachAuth resolve the user without a scan.
+    email: user.email,
     createdAt: createdAt.toISOString(),
     expiresAt: new Date(createdAt.getTime() + SESSION_TTL_MS).toISOString(),
   });
@@ -52,8 +54,17 @@ function deleteSession(store, token) {
   return store.authSessions.delete(hashToken(token));
 }
 
+/** Drop sessions whose TTL has passed. Runs at most once a minute. */
+function pruneExpiredSessions(store, now = () => new Date()) {
+  const cutoff = now().getTime();
+  for (const [key, session] of store.authSessions.entries()) {
+    if (new Date(session.expiresAt).getTime() <= cutoff) store.authSessions.delete(key);
+  }
+}
+
 /** Attach req.user when a valid Bearer token is present; never throws. */
 function attachAuth({ store, now = () => new Date() }) {
+  let lastPrune = 0;
   return (req, _res, next) => {
     const header = req.headers.authorization;
     if (typeof header === 'string' && header.startsWith('Bearer ')) {
@@ -61,12 +72,19 @@ function attachAuth({ store, now = () => new Date() }) {
       const key = hashToken(token);
       const session = store.authSessions.get(key);
       if (session && new Date(session.expiresAt).getTime() > now().getTime()) {
-        const user = [...store.users.values()].find((u) => u.id === session.userId);
+        // Sessions keep the user's lookup key so this stays O(1).
+        const user = session.email ? store.users.get(session.email) : undefined;
         if (user) {
           req.user = publicUser(user);
           req.authTokenHash = key;
         }
       }
+    }
+
+    const current = now().getTime();
+    if (current - lastPrune > 60 * 1000) {
+      lastPrune = current;
+      pruneExpiredSessions(store, now);
     }
     next();
   };
@@ -88,6 +106,7 @@ module.exports = {
   publicUser,
   createSession,
   deleteSession,
+  pruneExpiredSessions,
   attachAuth,
   requireAuth,
 };

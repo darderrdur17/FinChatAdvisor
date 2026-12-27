@@ -68,6 +68,30 @@ function createAuthRouter({ store, now = () => new Date() }) {
     res.json({ loggedOut: true });
   });
 
+  /**
+   * Delete the signed-in account and every record that belongs to it.
+   *
+   * Both the App Store and Google Play require an in-app way to delete an
+   * account, so this removes the user row, all owned financial data, all
+   * scores and every active session token for that user.
+   */
+  router.delete('/account', requireAuth(), (req, res) => {
+    const { id: userId, email } = req.user;
+
+    store.budgets.delete(userId);
+    store.expenses.delete(userId);
+    store.goals.delete(userId);
+    store.scores.delete(userId);
+
+    for (const [key, session] of store.authSessions.entries()) {
+      if (session.userId === userId) store.authSessions.delete(key);
+    }
+
+    store.users.delete(email);
+
+    res.json({ deleted: true });
+  });
+
   return router;
 }
 

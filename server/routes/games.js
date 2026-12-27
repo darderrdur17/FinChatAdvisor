@@ -76,6 +76,9 @@ function createGamesRouter({ store, now = () => new Date(), random = Math.random
       const gameId = createId('game');
       store.gameSessions.set(gameId, {
         scenarioId: scenario.id,
+        // Only signed-in players get an owner, because the anonymous x-user-id
+        // header is trivially spoofed and would only create false rejections.
+        ownerId: req.user?.id || null,
         startedAt: now().getTime(),
         completed: false,
       });
@@ -97,9 +100,18 @@ function createGamesRouter({ store, now = () => new Date(), random = Math.random
       if (!session) throw HttpError(404, 'Game session not found or expired');
       if (session.completed) throw HttpError(409, 'This round has already been submitted');
 
+      const userId = resolveUserId(req);
+      // A round started by a signed-in player belongs to that player.
+      if (session.ownerId && session.ownerId !== userId) {
+        throw HttpError(403, 'This round belongs to a different session');
+      }
+
       const scenario = games.getScenario(session.scenarioId);
       const result = games.scoreBudgetBlitz(allocation, scenario);
-      const userId = resolveUserId(req);
+      const elapsedSeconds = Math.max(0, Math.round((now().getTime() - session.startedAt) / 1000));
+      const timeLimit = games.BLITZ_TIME_LIMIT_SECONDS;
+      // Clock drift and backgrounding are tolerated, but a long round is flagged.
+      const overTime = elapsedSeconds > timeLimit + 5;
       const before = games
         .evaluateAchievements(getScores(userId))
         .filter((a) => a.unlocked)
@@ -111,7 +123,12 @@ function createGamesRouter({ store, now = () => new Date(), random = Math.random
         score: result.score,
         timestamp: now().getTime(),
         name: resolveDisplayName(req, userId),
-        meta: { scenarioId: scenario.id, savingsInRange: Boolean(savings?.inRange) },
+        meta: {
+          scenarioId: scenario.id,
+          savingsInRange: Boolean(savings?.inRange),
+          elapsedSeconds,
+          overTime,
+        },
       });
       session.completed = true;
       session.result = { score: result.score };
@@ -127,6 +144,8 @@ function createGamesRouter({ store, now = () => new Date(), random = Math.random
         rank: result.rank,
         achievements,
         bestScore: stats.budgetBlitzHighScore,
+        elapsedSeconds,
+        overTime,
         scenario: { id: scenario.id, name: scenario.name, monthlyIncome: scenario.monthlyIncome },
       });
     }),

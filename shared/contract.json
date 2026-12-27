@@ -486,6 +486,10 @@
       "auth": true,
       "response": "LogoutResponse"
     },
+    "DELETE /api/auth/account": {
+      "auth": true,
+      "response": "DeleteAccountResponse"
+    },
     "POST /api/errors": {
       "auth": false,
       "request": "ClientErrorRequest",
@@ -720,6 +724,11 @@
       "type": "object",
       "required": ["loggedOut"],
       "properties": { "loggedOut": { "type": "boolean" } }
+    },
+    "DeleteAccountResponse": {
+      "type": "object",
+      "required": ["deleted"],
+      "properties": { "deleted": { "type": "boolean" } }
     },
     "ClientErrorResponse": {
       "type": "object",

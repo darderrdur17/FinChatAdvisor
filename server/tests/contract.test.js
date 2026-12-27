@@ -16,7 +16,7 @@ const covered = new Set();
 
 test('contract schemas resolve every $ref and generated client modules are current', () => {
   assert.deepEqual(checkRefs(contract), []);
-  assert.equal(Object.keys(contract.endpoints).length, 28);
+  assert.equal(Object.keys(contract.endpoints).length, 29);
   const result = spawnSync(process.execPath, ['scripts/generate-contract.js', '--check'], {
     cwd: root,
     encoding: 'utf8',
@@ -174,6 +174,9 @@ test('every documented endpoint conforms to its request and response schema', as
 
     await call('GET', '/api/games/leaderboard', { auth });
     await call('GET', '/api/games/stats/:userId', { params: { userId }, auth });
+
+    // Account deletion is destructive, so it runs last.
+    await call('DELETE', '/api/auth/account', { auth });
 
     assert.deepEqual(
       [...covered].sort(),

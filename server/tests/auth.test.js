@@ -174,3 +174,74 @@ test('expired sessions are rejected', async () => {
     await server.close();
   }
 });
+
+test('deleting an account removes the user, its data and every session', async () => {
+  const server = await startTestServer({ config: { requireAuth: true } });
+  try {
+    const alice = await register(server, 'Alice', 'alice@example.com');
+    const bob = await register(server, 'Bob', 'bob@example.com');
+    assert.equal(alice.status, 201);
+
+    // Give Alice some data to remove.
+    const budget = await server.request(
+      'POST',
+      '/api/dashboard/budget',
+      {
+        monthlyIncome: 4000,
+        categories: {
+          housing: 1200,
+          food: 800,
+          transportation: 400,
+          utilities: 300,
+          entertainment: 300,
+          savings: 500,
+          miscellaneous: 500,
+        },
+      },
+      bearer(alice.body.token),
+    );
+    assert.equal(budget.status, 200);
+
+    const unauth = await server.request('DELETE', '/api/auth/account');
+    assert.equal(unauth.status, 401);
+
+    const deleted = await server.request(
+      'DELETE',
+      '/api/auth/account',
+      undefined,
+      bearer(alice.body.token),
+    );
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.body.deleted, true);
+
+    // Alice can no longer authenticate and her data is gone.
+    const afterDelete = await server.request(
+      'GET',
+      '/api/auth/me',
+      undefined,
+      bearer(alice.body.token),
+    );
+    assert.equal(afterDelete.status, 401);
+
+    const summary = await server.request(
+      'GET',
+      `/api/dashboard/summary/${alice.body.user.id}`,
+      undefined,
+      bearer(alice.body.token),
+    );
+    assert.equal(summary.status, 401);
+
+    const login = await server.request('POST', '/api/auth/login', {
+      email: 'alice@example.com',
+      password: 'password123',
+    });
+    assert.equal(login.status, 401);
+
+    // Bob is unaffected.
+    const bobMe = await server.request('GET', '/api/auth/me', undefined, bearer(bob.body.token));
+    assert.equal(bobMe.status, 200);
+    assert.equal(bobMe.body.user.email, 'bob@example.com');
+  } finally {
+    await server.close();
+  }
+});

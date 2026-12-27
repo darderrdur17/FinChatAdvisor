@@ -43,6 +43,8 @@ function loadConfig(env = process.env) {
     newsApiKey: env.NEWS_API_KEY || '',
     alphaVantageApiKey: env.ALPHA_VANTAGE_API_KEY || '',
     requestLimit: env.RATE_LIMIT_MAX ? Number(env.RATE_LIMIT_MAX) : 300,
+    authRequestLimit: env.AUTH_RATE_LIMIT_MAX ? Number(env.AUTH_RATE_LIMIT_MAX) : 20,
+    errorReportLimit: env.ERROR_REPORT_LIMIT_MAX ? Number(env.ERROR_REPORT_LIMIT_MAX) : 60,
     dbPath,
     backupDir: env.DB_BACKUP_DIR || path.join(__dirname, 'data', 'backups'),
     requireAuth: env.REQUIRE_AUTH === 'true' || isProduction,
