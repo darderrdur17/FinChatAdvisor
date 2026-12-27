@@ -57,7 +57,10 @@ jobs:
 
       - name: Expo Doctor (mobile project health)
         working-directory: mobile
-        run: npx --yes expo-doctor@latest
+        # Pinned deliberately: "@latest" moves on every Expo release and would
+        # break CI on an unrelated dependency bump. Bump this version by hand
+        # and run `npx expo install --fix` in mobile/ when it is raised.
+        run: npx --yes expo-doctor@1.21.9
 
       - name: E2E browser suites
         run: npm run test:e2e

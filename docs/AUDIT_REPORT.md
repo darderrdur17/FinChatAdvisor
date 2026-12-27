@@ -14,8 +14,8 @@ correctness, interaction, edge cases, accessibility and store readiness.
 
 | Severity | Before | After |
 | -------- | ------ | ----- |
-| High     | 64     | 0     |
-| Medium   | 91     | 0     |
+| High     | 65     | 0     |
+| Medium   | 92     | 0     |
 | Low      | 0      | 0     |
 
 Every finding below is fixed. `npm run verify` now runs the audit as its ninth
@@ -123,23 +123,29 @@ No further interaction defects were found.
 
 ## 6. Build and release defects
 
-These were found while wiring the release checks, and both could have shipped a
-broken binary.
+These were found while wiring the release checks, and each of them could have
+shipped a broken binary.
 
-| #   | Issue                                                                                                                                                                                                                                      | Location                                                    | Severity |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | -------- |
-| 6.1 | `babel-preset-expo` inlines `EXPO_PUBLIC_*` at transform time, but Metro's transform cache key does not include them. A build that changed the API URL reused the cached transform and shipped the **previous** host.                      | `mobile/metro.config.js`, `mobile/src/lib/api.js`           | High     |
-| 6.2 | The committed E2E suite asserted on the news screen's data-source label (`Educational samples`), which flips to `Live headlines` whenever the market/news fetch succeeds. The suite passed or failed depending on outbound network access. | `scripts/e2e/mobile.js`, `mobile/src/screens/NewsScreen.js` | Medium   |
+| #   | Issue                                                                                                                                                                                                                                                     | Location                                                    | Severity |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------- |
+| 6.1 | `expo-font` was not installed, but `@expo/vector-icons` requires it. The app uses vector icons on every screen, and expo-doctor warns the app "may crash outside of Expo Go without this dependency" - that is, in every store build.                     | `mobile/package.json`, `mobile/app.json`                    | High     |
+| 6.2 | `babel-preset-expo` inlines `EXPO_PUBLIC_*` at transform time, but Metro's transform cache key does not include them. A build that changed the API URL reused the cached transform and shipped the **previous** host.                                     | `mobile/metro.config.js`, `mobile/src/lib/api.js`           | High     |
+| 6.3 | The mobile dependencies were behind the installed Expo SDK (`expo` 53.0.12 vs 53.0.27, `react-native` 0.79.4 vs 0.79.6, and mismatched `react-native-svg` / `react-native-safe-area-context`), so native builds used versions Expo does not test against. | `mobile/package.json`                                       | Medium   |
+| 6.4 | The committed E2E suite asserted on the news screen's data-source label (`Educational samples`), which flips to `Live headlines` whenever the market/news fetch succeeds. The suite passed or failed depending on outbound network access.                | `scripts/e2e/mobile.js`, `mobile/src/screens/NewsScreen.js` | Medium   |
 
-**Fixes:** `mobile/metro.config.js` folds every `EXPO_PUBLIC_*` variable into
-Metro's `transformer.cacheVersion`, so changing one invalidates the affected
-modules and the bundle always matches the environment it was built with. The
-news screen now exposes stable `testID`s (`news-source-pill`,
+**Fixes:** `expo-font` and `expo-asset` are installed and registered as config
+plugins, and `npx expo install --fix` aligned every mobile dependency with
+Expo SDK 53.0.27; `expo-doctor` now reports 18/18 checks passed.
+`mobile/metro.config.js` folds every `EXPO_PUBLIC_*` variable into Metro's
+`transformer.cacheVersion`, so changing one invalidates the affected modules
+and the bundle always matches the environment it was built with. The news
+screen now exposes stable `testID`s (`news-source-pill`,
 `news-market-source-pill`, `news-article`) and the E2E suite asserts on those
 instead of on copy that changes with the data source. Both harnesses also
 verify that the built bundle points at the port they boot
 (`scripts/lib/bundle-api.js`) and fail with an actionable message instead of
-silently testing a client wired to the wrong server.
+silently testing a client wired to the wrong server. CI pins
+`expo-doctor@1.21.9` so an unrelated Expo release cannot break the build.
 
 ## 7. Residual risks
 

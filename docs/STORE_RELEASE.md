@@ -19,6 +19,7 @@ rejected or ships a broken app.
 | 4   | Privacy policy is published at a public URL                                     | `client/src/pages/Privacy.js`, `mobile/src/screens/PrivacyScreen.js` | **must** |
 | 5   | Support URL and support email are live                                          | store console listing                                                | **must** |
 | 6   | `privacy@finchatadvisor.app` and the support mailbox exist and route to a human | store listing                                                        | **must** |
+| 7   | `expo-font` and `expo-asset` are installed (vector icons need them on device)   | `mobile/package.json`, `mobile/app.json`                             | **must** |
 
 `eas.json` reads the API URL from the environment rather than hard-coding it:
 
