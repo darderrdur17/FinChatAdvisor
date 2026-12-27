@@ -35,6 +35,27 @@ updates:
     labels:
       - dependencies
       - mobile
+    ignore:
+      # Expo SDK packages are versioned in lockstep with the SDK. They must be
+      # bumped with `npx expo install --fix` (which also updates the peer
+      # versions), never by Dependabot, so a major bump proposed here would
+      # always fail `expo-doctor` and CI. Raise these by hand.
+      - dependency-name: 'expo'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'expo-*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@expo/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@react-navigation/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-native'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-native-*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-dom'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
@@ -44,3 +65,8 @@ updates:
     labels:
       - dependencies
       - ci
+    ignore:
+      # Major action bumps change the runner runtime and need a deliberate
+      # review, not an automatic PR.
+      - dependency-name: 'actions/*'
+        update-types: ['version-update:semver-major']
