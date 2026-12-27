@@ -9,6 +9,11 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    # Cancel a superseded run when a newer commit lands on the same branch, so
+    # a burst of pushes does not queue up several full gates.
+    concurrency:
+      group: verify-${{ github.ref }}
+      cancel-in-progress: true
     env:
       # Single source of truth for the API port used by the mobile bundle, the
       # E2E suite and the accessibility audit. Keep all three in sync.
