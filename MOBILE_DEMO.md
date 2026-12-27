@@ -22,6 +22,13 @@ EXPO_PUBLIC_API_URL=http://192.168.1.10:5001/api npm run mobile
 
 Use the Mac/PC LAN IP shown in your system network settings, and keep the phone on the same Wi-Fi. The Home tab displays an `API connected` / `API offline` indicator so you can verify the connection immediately.
 
+The URL is baked into the bundle at build time. `mobile/metro.config.js` makes sure a changed `EXPO_PUBLIC_API_URL` always rebuilds the affected modules, so a stale Metro cache can never ship the previous host. To confirm what landed in a bundle:
+
+```bash
+npm --prefix mobile run export:web
+grep -o 'http[s]*://[^"]*' mobile/dist/_expo/static/js/web/*.js | sort -u | head
+```
+
 ## Demo flow
 
 1. **Home**: shows live API status, four feature shortcuts, and an account card. Use **Sign in / Create account** to register or log in; your token, user profile, and anonymous ID are persisted with `expo-secure-store` on native (or `localStorage` on Expo web) and restored on app launch. The header account button opens sign-in or takes you back to Home when signed in, where you can sign out, delete the account, or open the privacy policy.

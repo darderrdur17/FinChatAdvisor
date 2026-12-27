@@ -83,6 +83,13 @@ EXPO_PUBLIC_API_URL=http://192.168.1.10:5001/api npm run mobile
 
 Make sure the server's `.env` is not exposing real keys on a shared LAN, and that the phone and computer can reach each other.
 
+The API URL is **inlined into the bundle at build time**, and Metro's transform cache key does not include `EXPO_PUBLIC_*` variables on its own, so a rebuild could otherwise reuse the cached transform and ship the previous host. `mobile/metro.config.js` folds those variables into `transformer.cacheVersion` to prevent that. If you ever see the wrong host in a build, run the export with `--clear` and check what actually landed:
+
+```bash
+npm --prefix mobile run export:web -- --clear
+grep -o 'http[s]*://[^"]*' mobile/dist/_expo/static/js/web/*.js | sort -u | head
+```
+
 **EAS Build preview:** `mobile/eas.json` defines `preview` (internal distribution, Android APK), `preview-simulator` (iOS simulator), and `production` profiles. Replace the placeholder `EXPO_PUBLIC_API_URL` in `mobile/eas.json` with your deployed API URL, authenticate with `npx eas-cli login`, then run:
 
 ```bash
@@ -100,7 +107,7 @@ Base path: `/api` (plus `GET /health`).
 
 | Area        | Endpoints                                                                                                                                                                                                                                                                                                                                                         |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth        | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`, `DELETE /auth/account`                                                                                                                                                                                                                                                                   |
+| Auth        | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`, `DELETE /auth/account`                                                                                                                                                                                                                                                            |
 | Diagnostics | `POST /errors` (client crash reports), `GET /health`                                                                                                                                                                                                                                                                                                              |
 | Chat        | `POST /chat`                                                                                                                                                                                                                                                                                                                                                      |
 | Dashboard   | `POST /dashboard/sample`, `GET /dashboard/summary/:userId`, `GET /dashboard/analytics/:userId`, `POST /dashboard/budget`, `GET /dashboard/budget/:userId`, `POST /dashboard/expenses`, `GET /dashboard/expenses/:userId`, `DELETE /dashboard/expenses/:userId/:expenseId`, `GET/POST /dashboard/goals[/:userId]`, `PATCH/DELETE /dashboard/goals/:userId/:goalId` |
@@ -134,6 +141,14 @@ npm run contract:generate  # regenerate client + mobile contract modules
 ```
 
 `npm run lint` runs server ESLint plus the CRA production build with `CI=true`, so any ESLint warning fails the build. E2E boots an isolated in-memory API on port 5001, serves `client/build` and `mobile/dist`, and checks all major flows (including registration, sign-out and account deletion on both clients) with zero console errors; set `CHROME_PATH` if Chrome is not on a standard path.
+
+The whole gate shares one API port so the mobile bundle, the E2E suite and the audit all talk to the same server. It defaults to 5001; use `VERIFY_API_PORT` to run the gate while a dev server holds that port:
+
+```bash
+VERIFY_API_PORT=5021 npm run verify
+```
+
+Both harnesses also check that the built mobile bundle actually points at that port (`scripts/lib/bundle-api.js`) and fail with an actionable message instead of silently testing a client wired to the wrong server.
 
 `npm run audit:ui` boots its own API, serves both production bundles and runs axe-core (WCAG 2.1 A/AA plus best practice) over every route of all three surfaces, then checks for console errors, failed requests, unnamed controls, links to unknown routes and undersized touch targets. It writes `docs/ui-audit-report.json` and exits non-zero if anything high severity is found. CI runs the same checks on every push and pull request via `.github/workflows/ci.yml`. Service-worker caching (production web) covers the app shell only and never caches `/api/`.
 

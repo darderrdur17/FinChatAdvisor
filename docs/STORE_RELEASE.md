@@ -31,6 +31,19 @@ If the variable is missing, the release build starts without a server. The app
 detects this (`API_CONFIGURED` in `mobile/src/lib/api.js`) and shows a "No server
 configured" banner on the home screen instead of failing silently.
 
+> **Check the baked URL before you upload.** `babel-preset-expo` inlines
+> `EXPO_PUBLIC_*` into the bundle at build time, and Metro's transform cache key
+> does not include those variables. `mobile/metro.config.js` now folds them into
+> `transformer.cacheVersion` so a changed value always rebuilds the affected
+> modules. Confirm it landed in the binary rather than trusting the environment:
+>
+> ```bash
+> npm --prefix mobile run export:web
+> grep -o 'http[s]*://[^"]*' mobile/dist/_expo/static/js/web/*.js | sort -u | head
+> ```
+>
+> The URL that appears must be your production API, not the loopback fallback.
+
 ---
 
 ## 2. App Store (Apple)
