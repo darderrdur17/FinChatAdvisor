@@ -10,7 +10,7 @@
     "react-dom": "^18.2.0",
     "react-scripts": "5.0.1",
     "react-router-dom": "^6.8.0",
-    "axios": "^1.6.2",
+    "axios": "^1.23.0",
     "recharts": "^3.11.3",
     "framer-motion": "^10.16.5",
     "lucide-react": "^0.294.0",
